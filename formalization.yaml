@@ -1,0 +1,186 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Erdős Problem 985: least prime primitive root"
+  description: >-
+    Lean 4 formalization scaffold for McGown–Treviño–Trudgian, "Resolving
+    Grosswald's conjecture on GRH" (Funct. Approx. Comment. Math. 55 (2016),
+    215–225): under GRH for Dirichlet L-functions the least prime primitive root
+    ĝ(p) < √p − 2 for all primes p > 2791, and a finite check covers odd p ≤ 2791,
+    jointly giving erdos_985 (a prime primitive root q < p for every odd prime p).
+    The GRH hypothesis is discharged by the machine-verified Lean proof in
+    lsernau/grh-lean (grh-compact). DRAFT SCAFFOLD: the analytic core (Bach's
+    Lemma 1 — the explicit formula for Dirichlet L-functions) is not formalized
+    and is not in Mathlib; see README.md §5 for the full gap inventory.
+  authors:
+    - "Sven Hardy Benson"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Sven Hardy Benson"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A07", "11L40", "11N05"]
+
+sources:
+  - title: "Resolving Grosswald's conjecture on GRH"
+    authors:
+      - "Kevin McGown"
+      - "Enrique Treviño"
+      - "Tim Trudgian"
+    id: "MTT16"
+    type: "article"
+    location: "Funct. Approx. Comment. Math. 55 (2016), 215–225; arXiv:1508.05182"
+    relationship: "formalizes"
+    note: >-
+      Theorem 1 (ĝ(p) < √p − 2 for p > 2791, g(p) < √p − 2 for p > 409) is the
+      target; Theorem 2 (explicit Ankeny-type bound), Theorem 3 (sieving
+      inequality), Corollaries 2 and 4, and §3.1 Algorithm 1 are the skeleton.
+      The proof is conditional on GRH for Dirichlet L-functions.
+    author_endorsement: "n/a"
+  - title: "Note on the Riemann Hypothesis"
+    authors:
+      - "Levent Alpöge"
+    id: "Al26"
+    type: "article"
+    location: "https://alpo.ge/remark.pdf (2026)"
+    relationship: "background"
+    note: >-
+      Proves GRH for Dirichlet L-functions (and RH for ζ); machine-verified in
+      Lean, community cleanup lsernau/grh-lean, grh-compact/src/Main.lean:
+      LFunction_ne_zero_of_half_lt_re. This discharges the hypothesis of MTT16.
+    author_endorsement: "n/a"
+  - title: "On Grosswald's conjecture on primitive roots"
+    authors:
+      - "Stephen D. Cohen"
+      - "Tomás Oliveira e Silva"
+      - "Tim Trudgian"
+    id: "COST16"
+    type: "article"
+    location: "Acta Arith. 172 (2016), 263–270"
+    relationship: "background"
+    note: >-
+      Unconditional input used in MTT16 Corollary 2: g(p) < √p − 2 for
+      409 < p < 2.5·10^15 and p > 3.38·10^71. Not formalized here.
+    author_endorsement: "n/a"
+  - title: "Comments on search procedures for primitive roots"
+    authors:
+      - "Eric Bach"
+    id: "Ba97"
+    type: "article"
+    location: "Math. Comp. 66 (1997), 1719–1727"
+    relationship: "background"
+    note: >-
+      Lemma 2.1 there is the source of MTT16 Lemma 1 (the smoothed Chebyshev
+      estimates (3)–(4)); the explicit formula + GRH derivation is the
+      unformalized analytic core.
+    author_endorsement: "n/a"
+  - title: "Erdős Problem #985"
+    contributors:
+      - name: "Thomas Bloom"
+        role: "site maintainer"
+    id: "https://www.erdosproblems.com/985"
+    type: "web page"
+    location: "https://www.erdosproblems.com/985"
+    relationship: "background"
+    note: "Problem statement: a prime primitive root q ≤ p for every prime p."
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-conjectures"
+    relationship: "builds-on"
+    note: >-
+      The statement erdos_985 is copied from FormalConjectures
+      (FormalConjectures/ErdosProblems/985.lean, Apache-2.0), where it is
+      recorded as sorry with category "research solved". This project would
+      discharge it. The Artin/Hooley variant noted in that file's TODO is
+      explicitly out of scope (needs RH for Dedekind zeta functions of Kummer
+      fields, not covered by the Dirichlet-L GRH import).
+  - id: "https://github.com/lsernau/grh-lean"
+    relationship: "builds-on"
+    note: >-
+      grh-compact/src/Main.lean: LFunction_ne_zero_of_half_lt_re is the GRH
+      import on which the whole proof rests. Integration pending: grh-compact
+      pins mathlib rev 56a005855ea17e0b0958f73ec801ae140b0a1679 with toolchain
+      v4.35.0, while this project pins mathlib v4.35.0-rc2 with toolchain
+      v4.35.0-rc2; a single (toolchain, mathlib rev) pair must be established
+      before the import becomes a real dependency (see lakefile.toml).
+
+status:
+  scope: >-
+    Scaffolded: the full MTT16 proof skeleton as sorry-marked lemmas with
+    literature sources, the GRH import with provenance, and one lemma with a
+    complete proof text (mtt16_thm2_algebra, the final real-arithmetic step of
+    Theorem 2 — not Lean-checked).
+    Not formalized: Bach's Lemma 1 (explicit formula — the blocker), the
+    indicator and sieve assemblies, Robin's ω bound, Algorithm 1's exception
+    list, and the finite check p ≤ 2791. No lake build has been run in this
+    directory; no statement here is Lean-checked (see README.md §6).
+  sorry_count: 17
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude"]
+      framework: "n/a"
+      tool_setup: "AI assistant drafted the scaffold; one lemma checked with the Lean kernel against prebuilt Mathlib oleans"
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+      prompting_notes: "n/a"
+  spend_usd: "not tracked"
+  notes: >-
+    No full lake build was run (the cell kills long builds). The scaffold was
+    written from the published paper (arXiv:1508.05182) and the local Mathlib
+    checkout; statements were not elaborated except for mtt16_thm2_algebra.
+
+fidelity:
+  divergences: >-
+    The √p − 2 bound is stated only for p > 2791 (it is false for small p:
+    ĝ(3) = 2 > √3 − 2); the finite range yields only a prime primitive root
+    q < p. The least prime primitive root is defined via Nat.sInf over the set
+    of prime primitive roots (sInf ∅ = 0 by convention); theorems are claimed
+    only where the set is nonempty. ω(p−1) is (p−1).primeFactors.card.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "none"
+  notes: >-
+    Challenge statements checked against FormalConjectures' erdos_985 and
+    MTT16 Theorem 1. No external mathematical review yet. Novelty re-check
+    Dec 8, 2026: no unconditional proof of ĝ(p) < √p − 2 has appeared (see
+    README.md §4, including the Carella caveat).
+
+alignment:
+  namespace: "Erdos985"
+  statements:
+    - source: "MTT16, Theorem 1 (prime-primitive-root part)"
+      lean: "Erdos985.erdos_985_sqrt_bound"
+      module: "Challenge"
+      status: "partial"
+      note: "Statement only; proof skeleton in Solution.lean, blocked on Bach's Lemma 1."
+    - source: "erdosproblems.com/985; FormalConjectures erdos_985"
+      lean: "Erdos985.erdos_985"
+      module: "Challenge"
+      status: "partial"
+      note: "Statement only; follows from the sqrt bound for p > 2791 plus the finite check for odd p ≤ 2791."
+    - source: "MTT16, Theorem 1, infimum form"
+      lean: "Erdos985.leastPrimePrimitiveRoot_lt_sqrt"
+      module: "Challenge"
+      status: "partial"
+      note: "Statement only; ĝ(p) < √p − 2 for p > 2791."
+    - source: "MTT16, Theorem 2, final real-arithmetic step"
+      lean: "Erdos985.mtt16_thm2_algebra"
+      module: "Solution"
+      status: "partial"
+      note: "Pure real arithmetic; complete proof text written (linarith-only version in /tmp/erdos985_first_lemma2.lean, nlinarith version in Solution.lean) but NOT Lean-checked — elaboration timed out on the overloaded cell, see README §6."
+
+acknowledgements: >-
+  Mathlib; Google DeepMind's Formal Conjectures project for the problem
+  statement; McGown, Treviño and Trudgian for the proof; Levent Alpöge and the
+  lsernau/grh-lean cleanup for the GRH import.
