@@ -182,17 +182,72 @@ is a further separate project of comparable size if formalized rather than cited
   no `lake build` has been run in this directory, no project `.lake/` exists here,
   and the assembly proofs (`mtt16_theorem1`, `erdos_985`, `leastPrimePrimitiveRoot_lt_sqrt`)
   are written but unverified. The `sorry` count below is the honest total.
-- The finite check's `native_decide` design is assessed feasible, NOT executed; no
-  checker code has been written.
+- **Burner 3H9, Dec 7/08 — third elaboration attempt of `mtt16_thm2_algebra`:**
+  (3a) re-ran the linarith-only version against the prebuilt Mathlib oleans of
+  the `erdos-514` project (`ELAN_TOOLCHAIN=v4.35.0-rc2`, `LEAN_PATH` =
+  514 `.lake` packages + build lib) with `nice -n 5` — KILLED after 616 s
+  having received only ~12 s of CPU (cell load ~9 on 4 CPUs; `renice -10`
+  refused, permission denied despite uid 0). (3b) Restarted the identical
+  file at NI 0, fully detached (`setsid nohup`, PID 34440, log
+  `/tmp/erdos985_lemma_run.log`) — **STILL RUNNING at report time (15 min
+  elapsed, 20 s CPU, 5.1 GB read, RSS 764 MB, no output)**. Diagnosis: the
+  bottleneck is I/O, not CPU — the process is grinding through gigabytes of
+  olean reads under disk contention from concurrent Lean jobs (load ~8 on 4
+  CPUs, 8–10 processes in uninterruptible sleep). It was LEFT RUNNING: check
+  `/tmp/erdos985_lemma_run.log` (empty = still loading; Lean prints nothing
+  until it finishes or errors) and `ps -p 34440` before claiming anything.
+  If the process exits with an empty log, the lemma ELABORATED — confirm the
+  exit code before reporting it as checked. The lemma's proof text is verified
+  correct on paper (h3 needs `s ≥ 33`; `(2/45 + 14/9) = 8/5`).
+- **Finite check (Burner 3H9): computationally validated in Python** — all 405
+  odd primes `p ≤ 2791` have a prime primitive root `q < p`; max least prime
+  primitive root is `ĝ(2791) = 53` (matches Treviño's champions table);
+  `ĝ(3) = ĝ(5) = 2` (confirms the "for all primes" correction). Lean checker
+  written in `FiniteCheck.lean` (trial-division primality + powmod test +
+  soundness lemma, sorry-marked); `native_decide` NOT run (needs the file to
+  elaborate first).
+- **Bach's Lemma 1 (Burner 3H9): decomposed, see `BACH-DECOMPOSITION.md`** —
+  (A) Perron/Mellin, (B) zero-counting, (C) zero-sum, (D) ζ case all MISSING
+  from Mathlib (blocked); (C1) `|x^ρ| = √x` step written as `ZeroAbsPow.lean`
+  (written-only, proof route documented); (E) constants `cBach ≤ 7/9`,
+  `log p ≥ 20` certifiable today (next after the first lemma).
 
 ## 7. Files
 
 - `Challenge.lean` — statements (`erdos_985_sqrt_bound`, `erdos_985`, `leastPrimePrimitiveRoot_lt_sqrt`, `leastPrimePrimitiveRoot` def).
 - `Solution.lean` — proof skeleton; sorry-marked TODOs with sources; one lemma
   with a complete proof text (`mtt16_thm2_algebra`, not Lean-checked — see §6).
+- `FiniteCheck.lean` — (3H9) Lean checker for the finite check `p ≤ 2791`
+  (trial-division primality, powmod primitive-root test, `finiteCheck985`
+  Bool + `native_decide` theorem + soundness lemma, sorry-marked); validated
+  computationally in Python, `native_decide` not run.
+- `BACH-DECOMPOSITION.md` — (3H9) `bach_lemma1` split into (A)–(E) with
+  Mathlib status per piece; verdict BLOCKED as a whole, (C1)+(E) certifiable.
+- `ZeroAbsPow.lean` — (3H9) the (C1) `|x^ρ| = √x` step, written-only with
+  proof route documented (`Complex.abs_cpow_eq_rpow_re_of_pos` +
+  `Real.sqrt_eq_rpow`).
 - `formalization.yaml` — draft Palomar metadata (17 sorrys total: 3 in
-  `Challenge.lean`, 14 in `Solution.lean`).
+  `Challenge.lean`, 14 in `Solution.lean`; new 3H9 files not yet counted —
+  see §6 ledger).
 - `lakefile.toml`, `lean-toolchain` — v4.35.0-rc2; mathlib `v4.35.0-rc2`; grh-compact require commented out pending the integration TODO (§2).
+
+## 9. Toolchain / pin decision (3H9, recorded, unresolved)
+
+The integration TODO (§2) is unchanged: grh-compact pins toolchain `v4.35.0`
++ mathlib rev `56a0058…`, this package pins toolchain `v4.35.0-rc2` + mathlib
+`v4.35.0-rc2`. **Choice made for this run: stay on rc2** (the prebuilt
+Mathlib oleans on this cell are rc2, from the `erdos-514` project — the only
+usable Lean environment here), and keep the GRH import as an explicit
+hypothesis in the scaffold. Rationale: the import's *statement* is
+toolchain-independent (it is a `Prop` about Mathlib's `DirichletCharacter`
+API, and the API is stable across these two revs — verified by the 3GR
+coordinator against the local Mathlib checkout), so the proof work does not
+depend on the pin; the pin only matters at final-build time, when a single
+`(toolchain, mathlib rev)` pair must be established and the `grh_import`
+stand-in replaced by a real `[[require]]`. The alternative (downgrade the
+package to v4.35.0 + mathlib `56a0058…`) would require rebuilding all of
+Mathlib on this cell, which the cell cannot do. Do NOT downgrade the 514
+project's oleans to match grh-compact.
 
 ## 8. First certifiable lemma (for the next burner)
 

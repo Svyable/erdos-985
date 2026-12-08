@@ -112,11 +112,21 @@ status:
     Scaffolded: the full MTT16 proof skeleton as sorry-marked lemmas with
     literature sources, the GRH import with provenance, and one lemma with a
     complete proof text (mtt16_thm2_algebra, the final real-arithmetic step of
-    Theorem 2 — not Lean-checked).
+    Theorem 2 — not Lean-checked; third elaboration attempt running detached
+    Dec 7/08, outcome pending).
+    Burner 3H9 (Dec 7/08) added: FiniteCheck.lean (finite check p ≤ 2791 —
+    computationally validated in Python: all 405 odd primes have a prime
+    primitive root, max ĝ(2791) = 53; Lean checker written, native_decide not
+    run), BACH-DECOMPOSITION.md (bach_lemma1 split into (A)–(E); verdict
+    BLOCKED as a whole, (C1)+(E) certifiable), ZeroAbsPow.lean (the (C1)
+    |x^ρ| = √x step, written-only). Novelty re-confirmed Dec 7/08: no
+    unconditional proof of ĝ(p) < √p − 2 has appeared (Bagger arXiv:2608.20431
+    is about g(p), not ĝ(p); Carella's Aug 2026 unreviewed notes do not change
+    the verdict).
     Not formalized: Bach's Lemma 1 (explicit formula — the blocker), the
     indicator and sieve assemblies, Robin's ω bound, Algorithm 1's exception
-    list, and the finite check p ≤ 2791. No lake build has been run in this
-    directory; no statement here is Lean-checked (see README.md §6).
+    list, and the finite check p ≤ 2791 (Lean proof). No lake build has been run
+    in this directory; no statement here is Lean-checked (see README.md §6).
   sorry_count: 17
   sorry_in_definitions: 0
   axioms: []
