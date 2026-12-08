@@ -127,7 +127,7 @@ status:
     indicator and sieve assemblies, Robin's ω bound, Algorithm 1's exception
     list, and the finite check p ≤ 2791 (Lean proof). No lake build has been run
     in this directory; no statement here is Lean-checked (see README.md §6).
-  sorry_count: 17
+  sorry_count: 19
   sorry_in_definitions: 0
   axioms: []
 
