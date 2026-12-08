@@ -1,0 +1,39 @@
+# Shared CI workflow for the expansion-scan six.
+# Copy to .github/workflows/verify.yml in the target repo.
+# Minimal gate modeled on Svyable/erdos-1168 .github/workflows/ci.yml
+# (lean-action + lake build), minus 1168's repo-specific replay steps,
+# plus a standalone-sorry gate over the SOLUTION path only.
+# Challenge.lean sorries are by design (placeholders) and are NOT scanned.
+name: Verify Lean proof and Comparator
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Build
+        run: |
+          lake exe cache get
+          lake build
+      - name: Fail on sorry/admit in the solution path
+        run: |
+          if grep -rnE '^[[:space:]]*(sorry|admit)[[:space:]]*$' Solution.lean; then
+            echo "sorry/admit found in the solution path" >&2
+            exit 1
+          fi
+          echo "solution path sorry-free"

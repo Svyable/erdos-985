@@ -1,0 +1,1 @@
+{"challenge_module":"Challenge","definition_names":["Erdos985.leastPrimePrimitiveRoot"],"permitted_axioms":["propext","Quot.sound","Classical.choice"],"solution_module":"Solution","theorem_names":["Erdos985.erdos_985_sqrt_bound","Erdos985.erdos_985","Erdos985.leastPrimePrimitiveRoot_lt_sqrt"]}
