@@ -1,6 +1,6 @@
 name = "Erdos985"
 version = "0.1.0"
-defaultTargets = ["Challenge", "Solution"]
+defaultTargets = ["Erdos985", "Challenge", "Solution"]
 
 [leanOptions]
 autoImplicit = false
@@ -28,6 +28,10 @@ rev = "v4.35.0-rc2"
 # mathlib, or drop this project to grh-compact's rev + v4.35.0 toolchain).
 # Until then `grh_import` in Solution.lean is a sorry-marked stand-in carrying
 # the exact grh-compact statement and provenance. Do NOT present it as proved.
+
+[[lean_lib]]
+name = "Erdos985"
+roots = ["Erdos985.Defs"]
 
 [[lean_lib]]
 name = "Challenge"

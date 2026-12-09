@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import Erdos985.Defs
 
 /-!
 # Erdős Problem 985: least prime primitive root
@@ -33,21 +34,23 @@ References:
 
 namespace Erdos985
 
-/-- The least prime primitive root modulo `p`, as an infimum over the (possibly
-empty, for `p = 2`) set of prime primitive roots. `sInf ∅ = 0` by convention, so
-this definition is total; the theorems below are only claimed for odd `p`, where
-the set is nonempty. -/
-noncomputable def leastPrimePrimitiveRoot (p : ℕ) : ℕ :=
-  sInf {q | q.Prime ∧ orderOf (q : ZMod p) = p - 1}
+-- NOTE (Dec 8, burner 3GH-985): `leastPrimePrimitiveRoot` used to be defined
+-- here; it now lives in `Erdos985/Defs.lean` (same fully-qualified name),
+-- because `Solution.lean` also needs it and must NOT import this file (see
+-- `Solution.lean`'s import note).
 
 /--
 The sharp form: [MTT16, Theorem 1] (prime-primitive-root part). Under GRH for
 Dirichlet `L`-functions — discharged in `Solution.lean` by the `grh-compact`
 import — the least prime primitive root is `< √p − 2` for every prime `p > 2791`.
 -/
-@[category research solved, question, AMS 11]
+-- FormalConjectures metadata (not a Lean attribute here): category
+-- "research solved, question, AMS 11". (The `@[category …]` attribute is
+-- defined only by FormalConjectures, not by Mathlib; it broke elaboration
+-- under `import Mathlib` alone. Removed Dec 8, burner 3GH-985; the
+-- statement below is unchanged.)
 theorem erdos_985_sqrt_bound (p : ℕ) (hp_prime : p.Prime) (hp_large : 2791 < p) :
-    ∃ q, q.Prime ∧ (q : ℝ) < Real.sqrt p - 2 ∧ orderOf (q : ZMod p) = p - 1 := by
+    ∃ q : ℕ, q.Prime ∧ (q : ℝ) < Real.sqrt p - 2 ∧ orderOf (q : ZMod p) = p - 1 := by
   sorry
 
 /--
@@ -56,7 +59,9 @@ up to the namespace): for every odd prime `p` there is a prime primitive root
 `q < p`. For `p > 2791` this follows from `erdos_985_sqrt_bound` since
 `√p − 2 < p`; for odd `p ≤ 2791` it is the finite check.
 -/
-@[category research solved, question, AMS 11]
+-- FormalConjectures metadata (not a Lean attribute here): category
+-- "research solved, question, AMS 11". (Same removal as above, Dec 8,
+-- burner 3GH-985; statement unchanged.)
 theorem erdos_985 : ∀ᵉ (p : ℕ) (hp_prime : p.Prime) (hp_nontrivial : p ≠ 2),
     ∃ q, q.Prime ∧ q < p ∧ orderOf (q : ZMod p) = p - 1 := by
   sorry

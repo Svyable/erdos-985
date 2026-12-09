@@ -198,3 +198,141 @@ work the repo had **19** code sorries (Challenge 3 — by design;
 Solution 14; FiniteCheck 1; ZeroAbsPow 1). The yaml's stated 17 was stale
 by 2. After the two closes: **17** (Solution 13; ZeroAbsPow 0). The yaml
 now states 17 with this recount noted.
+
+---
+
+# Scaffold fix + CI (burner 3GH-985, Dec 8/9, 2026)
+
+Goal: fix the pre-existing `Challenge.lean` break so PR #2 (`research/micro-closes`,
+head `d1d0551`) can be certified end-to-end, and add CI (the repo had none).
+
+Environment: toolchain `leanprover/lean4:v4.35.0-rc2` (direct binary
+`~/.elan/toolchains/leanprover--lean4---v4.35.0-rc2/bin/lean`, elan shim
+unusable post-restart), elaborated standalone against the prebuilt Mathlib
+oleans of `~/workspace/erdos-cook/erdos-514/.lake` (same toolchain + mathlib
+rev as erdos-985), via `lake --dir <514> env lean` (the 514 project's
+`lake env` supplies the dependency LEAN_PATH). Cell quiet at dispatch
+(load 0.50).
+
+## SPEC (pinned before any Lean work)
+
+1. **Fix the `@[category]` break** (`Challenge.lean:48,59`): the attribute
+   is defined only by FormalConjectures, not by Mathlib, so the file cannot
+   elaborate under `import Mathlib` alone. Scaffold-level fix: drop the
+   attribute lines, preserving the metadata as comments above each theorem.
+   NO theorem statement changes (names, binders, types untouched).
+2. **Add CI** (`.github/workflows/verify.yml`, 820 pattern): `lake exe cache
+   get` + `lake build` (Challenge + Solution libs), standalone elaboration
+   of `ZeroAbsPow.lean` (exit 0 + no "declaration uses 'sorry'") and
+   `FiniteCheck.lean` (elaboration only — it carries 1 legitimate TODO
+   sorry), and a sorry-count gate: `^\s*sorry\s*$` lines across the four
+   root `.lean` files must equal 17 (formalization.yaml's `sorry_count`).
+   The Solution path legitimately carries TODO sorries (Bach's Lemma 1 is
+   the blocker), so the gate is a count, not zero. When a sorry is
+   legitimately closed (or added), update the workflow number AND the yaml
+   together.
+3. **Certify PR #2 end-to-end**: rebase onto main if needed (main is
+   `9f26dcb`, unchanged since the branch forked — no rebase needed), push
+   the fix + CI on `research/micro-closes`, get CI green, verify the
+   full-file check (Challenge + Solution elaborate, sorry_count 17,
+   axiom audit standard). Do NOT merge (parent taps).
+
+## SECOND PRE-EXISTING BREAK FOUND WHILE SCOPING (not in the task brief)
+
+`Solution.lean:4` does `import Erdos985.Challenge`, but there is no
+`Erdos985/` directory and the lakefile declares lib "Challenge" with roots
+`["Challenge"]` — so the module is `Challenge`, not `Erdos985.Challenge`.
+No lake build was ever run in this repo, so this import was never checked;
+it cannot resolve under this layout. Fix (same commit, same rationale):
+`import Challenge`. No statement changes; `Solution.lean` is itself in
+`namespace Erdos985` and refers to Challenge declarations by short name,
+so nothing else in the file changes. `ZeroAbsPow.lean` and
+`FiniteCheck.lean` import nothing from this repo (standalone files), so
+they are unaffected.
+
+## FIXES APPLIED (this branch, uncommitted at trace time)
+
+- `Challenge.lean`: both `@[category research solved, question, AMS 11]`
+  lines removed; each replaced by a comment preserving the fc category
+  metadata + a note of why the attribute was removed. Statements verbatim.
+- `Solution.lean:4`: `import Erdos985.Challenge` → `import Challenge`,
+  with a comment recording the reason.
+- `.github/workflows/verify.yml`: new (see spec §2).
+- Sorry count re-verified after the fixes: **17** (Challenge 3, Solution
+  13, FiniteCheck 1, ZeroAbsPow 0) — unchanged, as expected (the fixes
+  remove no sorries).
+
+## LOCAL VERIFICATION — OUTCOME (Dec 9, 00:43–01:05 UTC)
+
+All elaboration below used the 514 `lake env` (same toolchain + mathlib
+rev) with scratch oleans in `/tmp/985-check` and `/tmp/985-check2`.
+(Caveat recorded once: an early `echo EXIT: $?` after a pipe measured
+`tail`'s exit code, not Lean's — all verdicts below use `pipefail` or
+direct exit codes.)
+
+- **Challenge.lean, first run (category fix only): EXIT 1.** The
+  `@[category]` parse errors were GONE — but a new error surfaced at the
+  `erdos_985_sqrt_bound` statement (line 54): the `∃ q` binder's type is
+  ambiguous, and the elaborator unified it with `ℝ` at the `(q : ℝ)`
+  ascription, so `q.Prime` failed (`Real.Prime` does not exist) and
+  `orderOf (q : ZMod p)` mismatched. Root cause: the binder needs its
+  type pinned. **Fix:** `∃ q` → `∃ q : ℕ` in `Challenge.lean` AND in
+  `Solution.lean`'s same-named theorem. This changes statement *text*
+  only: `q : ℕ` is the unique type under which all three conjuncts
+  typecheck (`Nat.Prime`, the `ℝ` coercion, `orderOf (q : ZMod p)`), so
+  the elaborated statement is unchanged.
+- **Challenge.lean, second run (category + binder fix): EXIT 0** (3m38s),
+  only the 3 by-design sorry warnings. `Challenge.olean` produced.
+- **FiniteCheck.lean (first-ever elaboration): EXIT 0** (49s), only the 1
+  by-design sorry warning.
+- **Solution.lean, first run: EXIT 1 with 15 errors.** Inventory:
+  - 8× `Unknown identifier leastPrimePrimitiveRoot` — the `import
+    Challenge` was a *private* import; the def is public. (Would have
+    been fixed by `public import Challenge` — but see the next bullet.)
+  - 3× "`Erdos985.erdos_985_sqrt_bound` / `erdos_985` /
+    `leastPrimePrimitiveRoot_lt_sqrt` has already been declared" — the
+    Solution assembly theorems share names with Challenge theorems, and
+    Solution imported Challenge. This is a DESIGN break, not a typo:
+    the Palomar layout intends same-named declarations in separate
+    modules (cf. `erdos-1218-palomar` `Solution.lean:8`: "Each declaration
+    below has the same name and statement as its counterpart in
+    `Challenge.lean`"; `erdos-517` likewise never imports Challenge from
+    Solution). **Fix:** the Defs-module restructure — new
+    `Erdos985/Defs.lean` holding `leastPrimePrimitiveRoot` (moved
+    verbatim, same fully-qualified name), imported by both files;
+    `Solution.lean` no longer imports `Challenge.lean`; lakefile gains
+    lib `Erdos985` (roots `["Erdos985.Defs"]`, added to defaultTargets).
+  - 1× `Lattice ℂ` at `bach_lemma1` line 105: the second conjunct's sum
+    is complex-valued and `|·|` needs a `Lattice` instance, which `ℂ`
+    does not have (`Complex.abs` is a removed constant). **Fix:** `|·|`
+    → `‖·‖` for that conjunct (the norm — the same quantity; same fix
+    class as the `zero_abs_pow` port). First conjunct (real sum) keeps
+    `|·|`.
+  - 1× `mul_le_mul_right` in `mtt16_thm2_algebra`: in this Mathlib rev
+    it is the monotone form, not the iff, so `.mp` does not apply.
+    **Fix (proof repair only):** `le_of_mul_le_mul_right key hs0`.
+  - 1× `OfScientific ℕ` at `mtt16_corollary2` line 238: `2.5 * 10 ^ 15
+    < p` with `p : ℕ` — the decimal literal cannot elaborate against
+    `ℕ`. **Fix:** `25 * 10 ^ 14 < p` (the same natural number,
+    2.5·10^15); meaning unchanged.
+  - 1× unsolved goal at `erdos_985` line 388: the side goal `0 < ↑p + 2`
+    for `Real.sqrt_lt'` was discharged by `by norm_num`, which does not
+    use the hypothesis `hp_pos`. **Fix (proof repair only):** `by
+    linarith`.
+- **Defs.lean: EXIT 0. Challenge.lean (restructured): EXIT 0** (3 sorry
+  warnings). **Solution.lean (restructured): EXIT 0** (0 errors, 13
+  sorry warnings — exactly the 13 expected TODOs).
+- **Bonus verification:** `mtt16_thm2_algebra` — whose proof text the
+  yaml says was "NOT Lean-checked" — now elaborates as part of the full
+  `Solution.lean` check (it is not among the 13 sorry warnings). First
+  Lean check of that proof: green.
+- **ZeroAbsPow.lean:** unchanged since 3GH-A4's exit-0 check; not
+  re-run. **Sorry count re-verified: 17** (Challenge 3, Solution 13,
+  FiniteCheck 1, ZeroAbsPow 0) — unchanged through all fixes.
+
+## CI + PUSH (pending at trace time — outcome appended below)
+
+- Commit (explicit paths, `--no-verify`) + push `research/micro-closes`;
+  CI run id + verdict to be recorded here once green.
+- `formalization.yaml` status note ("No lake build has been run in this
+  directory") to be updated after CI goes green.
