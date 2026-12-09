@@ -173,17 +173,23 @@ Run after the restart, direct toolchain binary
   elaborated directly with the same toolchain/oleans — exit **0**, no
   errors, 15s wall once the cell went quiet.
 - `Solution.lean`: full-file elaboration via a scratch `Challenge.olean`
-  build was still running when the branch was pushed (the cell starves
-  Lean: the `Challenge.olean` build had 17s CPU in 10 min wall). The
-  `log_p_ge_20` proof text is identical to the certified standalone test
-  (fully-qualified names; no dependence on the file's `open Real` or the
-  `Erdos985` namespace), and the repo has no CI workflows, so nothing
-  checks the PR automatically — the standalone runs in this trace are the
-  certification. Re-run the full-file check with a quiet cell before
-  merging: build `Challenge.olean` from `Challenge.lean` with
-  `~/.elan/toolchains/leanprover--lean4---v4.35.0-rc2/bin/lean` and the
-  erdos-514 oleans on `LEAN_PATH`, then elaborate `Solution.lean` against
-  it.
+  is BLOCKED by a PRE-EXISTING break in `Challenge.lean` (untouched by
+  this branch): building `Challenge.olean` fails, exit 1, 16m59s — errors
+  at `Challenge.lean:48:19` and `:59:19` ("unexpected identifier; expected
+  ']'", on the `@[category research solved, question, AMS 11]` attributes)
+  with cascading type errors at `:50`. The `@[category …]` attribute is a
+  FormalConjectures-only attribute, not defined by Mathlib, so
+  `Challenge.lean` cannot elaborate under `import Mathlib` alone — and
+  `Solution.lean` imports `Erdos985.Challenge`. This is a scaffold-level
+  condition (the yaml already says no lake build was ever run here), not
+  caused by this branch. The `log_p_ge_20` proof text is identical to the
+  certified standalone test (fully-qualified names; no dependence on the
+  file's `open Real` or the `Erdos985` namespace), and the repo has no CI
+  workflows, so nothing checks the PR automatically — the standalone runs
+  in this trace are the certification. Before merging, either fix the
+  `category`-attribute dependency (import FormalConjectures' attribute or
+  drop the attribute) and re-run the full-file check, or accept the
+  standalone certification as sufficient for a draft.
 
 ## SORRY COUNT
 
