@@ -111,10 +111,23 @@ theorem cBach_le_seven_ninths {p x : ℝ} (hp : 10 ^ 9 ≤ p) (hx : 1099 ≤ x) 
   sorry
 
 /-- `log p ≥ 20` for `p ≥ 10^9` (since `log 10^9 = 9 log 10 ≈ 20.72`).
-Elementary: `Real.log_le_log` + a numeric bound `20/9 < Real.log 10`, i.e.
-`Real.exp (20/9) < 10`, from decimal bounds on `Real.exp`. TODO. -/
+Proved Dec 8 (burner 3GH-A4): `20 ≤ log p` iff `exp 20 ≤ p`, and
+`exp 20 = (exp 1)^20 ≤ 2.7182818286^20 < 10^9 ≤ p`
+(`Real.exp_one_lt_d9`; `2.7182818286^20 ≈ 4.85·10^8`). Lean-checked exit 0,
+standard axioms (see `research/985-MICRO-TRACE.md`). -/
 theorem log_p_ge_20 {p : ℝ} (hp : 10 ^ 9 ≤ p) : 20 ≤ Real.log p := by
-  sorry
+  have hp0 : (0 : ℝ) < p := lt_of_lt_of_le (by norm_num) hp
+  rw [Real.le_log_iff_exp_le hp0]
+  have hexp : Real.exp 20 ≤ (10 : ℝ) ^ 9 := by
+    have h1 : Real.exp 20 = (Real.exp 1) ^ 20 := by
+      rw [← Real.exp_nat_mul]
+      congr 1
+      norm_num
+    have h2 : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+    calc Real.exp 20 = (Real.exp 1) ^ 20 := h1
+      _ ≤ (2.7182818286 : ℝ) ^ 20 := pow_le_pow_left₀ (Real.exp_pos 1).le h2.le 20
+      _ ≤ (10 : ℝ) ^ 9 := by norm_num
+  exact le_trans hexp hp
 
 /-! ## §2. The primitive-root indicator (algebra — buildable) -/
 
