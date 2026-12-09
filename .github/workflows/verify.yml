@@ -1,0 +1,51 @@
+name: Verify Lean proof
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          build: false
+      - name: Build
+        run: |
+          lake exe cache get
+          lake build
+      # ZeroAbsPow.lean and FiniteCheck.lean are standalone files (not lake
+      # lib targets; nothing imports them), so `lake build` does not check
+      # them. Elaborate them directly.
+      - name: Check standalone files
+        run: |
+          set -o pipefail
+          lake env lean ZeroAbsPow.lean | tee standalone.txt
+          if grep -q "declaration uses 'sorry'" standalone.txt; then
+            echo "SORRY found in ZeroAbsPow.lean (proved file)"; exit 1
+          fi
+          # FiniteCheck.lean carries 1 legitimate TODO sorry by design; the
+          # gate here is elaboration only (exit code above).
+          lake env lean FiniteCheck.lean | tee -a standalone.txt
+      # The Solution path legitimately carries TODO sorries (Bach's Lemma 1
+      # is the analytic blocker), so the gate is a count, not zero: the
+      # count must match formalization.yaml's sorry_count. When a sorry is
+      # legitimately closed (or added), update BOTH this number and the yaml.
+      - name: Sorry count matches formalization.yaml
+        run: |
+          count=$(grep -rhoE '^\s*sorry\s*$' Challenge.lean Solution.lean FiniteCheck.lean ZeroAbsPow.lean | wc -l)
+          echo "code sorry count: $count (expected 17)"
+          if [ "$count" != "17" ]; then
+            echo "SORRY COUNT MISMATCH: got $count, expected 17. Update the count in this workflow and in formalization.yaml together."
+            exit 1
+          fi

@@ -1,7 +1,19 @@
 module
 
 public import Mathlib
-import Erdos985.Challenge
+public import Erdos985.Defs
+-- NOTE (Dec 8, burner 3GH-985): this file must NOT import `Challenge`
+-- (the first attempt, `import Erdos985.Challenge`, could not resolve at
+-- all — no such module — and a corrected `import Challenge` collides:
+-- the assembly theorems below have the same names and statements as
+-- their Challenge counterparts by design, and Lean forbids redeclaring
+-- them in one environment). That is the Palomar layout: `Challenge.lean`
+-- holds the statements, this file holds same-named proofs, and the
+-- Comparator matches them by name across the two oleans (cf.
+-- `erdos-1218-palomar`'s `Solution.lean:8` and `erdos-517`, where
+-- `Solution.lean` likewise never imports `Challenge.lean`). The one
+-- definition both files need, `leastPrimePrimitiveRoot`, lives in
+-- `Erdos985/Defs.lean` (same fully-qualified name as before).
 
 /-!
 # Erdős Problem 985: proof skeleton
@@ -92,13 +104,18 @@ applied to every zero of `L(s, χ)` (all on `Re s = 1/2`), and the zero-counting
 bound `N(T, χ) ≪ T log (pT)`. NONE of the explicit-formula machinery exists in
 Mathlib — see README §5. This is the dominant gap in the whole formalization.
 -/
+-- NOTE (Dec 8, burner 3GH-985): the second conjunct uses `‖·‖`, not `|·|`:
+-- the sum is complex-valued and `|·|` needs a `Lattice` instance, which
+-- `ℂ` does not have (`Complex.abs` is a removed constant in this Mathlib
+-- rev); `‖·‖` is the norm, the same quantity. First conjunct (real sum)
+-- keeps `|·|`.
 theorem bach_lemma1 (hGRH : DirichletLNonvanishingRightOfHalf)
     (p : ℕ) (hp : p.Prime) (χ : DirichletCharacter ℂ p) (hχ : χ ≠ 1)
     (x : ℝ) (hx : 1 ≤ x) :
     |∑ n ∈ Finset.range ⌈x⌉₊, (ArithmeticFunction.vonMangoldt n : ℝ)
         * (1 - n / x) - x / 2| ≤ Real.sqrt x / 20 + 3
-    ∧ |∑ n ∈ Finset.range ⌈x⌉₊, (ArithmeticFunction.vonMangoldt n : ℝ)
-        * χ n * (1 - n / x)|
+    ∧ ‖∑ n ∈ Finset.range ⌈x⌉₊, (ArithmeticFunction.vonMangoldt n : ℝ)
+        * χ n * (1 - n / x)‖
       ≤ cBach p x * Real.sqrt x * Real.log p := by
   sorry
 
@@ -111,10 +128,23 @@ theorem cBach_le_seven_ninths {p x : ℝ} (hp : 10 ^ 9 ≤ p) (hx : 1099 ≤ x) 
   sorry
 
 /-- `log p ≥ 20` for `p ≥ 10^9` (since `log 10^9 = 9 log 10 ≈ 20.72`).
-Elementary: `Real.log_le_log` + a numeric bound `20/9 < Real.log 10`, i.e.
-`Real.exp (20/9) < 10`, from decimal bounds on `Real.exp`. TODO. -/
+Proved Dec 8 (burner 3GH-A4): `20 ≤ log p` iff `exp 20 ≤ p`, and
+`exp 20 = (exp 1)^20 ≤ 2.7182818286^20 < 10^9 ≤ p`
+(`Real.exp_one_lt_d9`; `2.7182818286^20 ≈ 4.85·10^8`). Lean-checked exit 0,
+standard axioms (see `research/985-MICRO-TRACE.md`). -/
 theorem log_p_ge_20 {p : ℝ} (hp : 10 ^ 9 ≤ p) : 20 ≤ Real.log p := by
-  sorry
+  have hp0 : (0 : ℝ) < p := lt_of_lt_of_le (by norm_num) hp
+  rw [Real.le_log_iff_exp_le hp0]
+  have hexp : Real.exp 20 ≤ (10 : ℝ) ^ 9 := by
+    have h1 : Real.exp 20 = (Real.exp 1) ^ 20 := by
+      rw [← Real.exp_nat_mul]
+      congr 1
+      norm_num
+    have h2 : Real.exp 1 < 2.7182818286 := Real.exp_one_lt_d9
+    calc Real.exp 20 = (Real.exp 1) ^ 20 := h1
+      _ ≤ (2.7182818286 : ℝ) ^ 20 := pow_le_pow_left₀ (Real.exp_pos 1).le h2.le 20
+      _ ≤ (10 : ℝ) ^ 9 := by norm_num
+  exact le_trans hexp hp
 
 /-! ## §2. The primitive-root indicator (algebra — buildable) -/
 
@@ -165,7 +195,11 @@ theorem mtt16_thm2_algebra {s w L : ℝ} (hs : 33 ≤ s) (hw : 1 ≤ w) (hL : 20
     nlinarith [mul_nonneg (show (0 : ℝ) ≤ w * L - 20 by linarith) (show (0 : ℝ) ≤ s by linarith),
       mul_nonneg (show (0 : ℝ) ≤ s - 33 by linarith) (show (0 : ℝ) ≤ w * L by linarith)]
   have key : s * s ≤ (8 / 5) * w * L * s := by nlinarith [h2, h3]
-  exact (mul_le_mul_right hs0).mp key
+  -- NOTE (Dec 8, burner 3GH-985): was `(mul_le_mul_right hs0).mp key` —
+  -- `mul_le_mul_right` in this Mathlib rev is the monotone form, not the
+  -- iff, so `.mp` does not apply. `le_of_mul_le_mul_right` is the
+  -- cancellation lemma; proof repair only, statement untouched.
+  exact le_of_mul_le_mul_right key hs0
 
 /--
 [MTT16, Theorem 2]. Assume GRH. For `p ≥ 10^9`, if there is no prime primitive
@@ -214,10 +248,14 @@ Cohen–Oliveira e Silva–Trudgian [2016, Thm 1.1] (`g(p) < √p − 2` for
 `409 < p < 2.5·10^15` and `p > 3.38·10^71`), itself a formalization project of
 comparable size (explicit Burgess bounds + sieve). TODO.
 -/
+-- NOTE (Dec 8, burner 3GH-985): the range below is written `25 * 10 ^ 14`
+-- (not `2.5 * 10 ^ 15` as in the paper's prose): `OfScientific ℕ` does not
+-- exist, so the decimal literal cannot elaborate against `p : ℕ`. The two
+-- are the same natural number (2.5·10^15); meaning unchanged.
 theorem mtt16_corollary2 (hGRH : DirichletLNonvanishingRightOfHalf)
     (p : ℕ) (hp : p.Prime) :
     (leastPrimePrimitiveRoot p : ℝ) < Real.sqrt p - 2
-      ∨ (2.5 * 10 ^ 15 < p ∧ p < 10 ^ 43 ∧ 7 ≤ (p - 1).primeFactors.card
+      ∨ (25 * 10 ^ 14 < p ∧ p < 10 ^ 43 ∧ 7 ≤ (p - 1).primeFactors.card
           ∧ (p - 1).primeFactors.card ≤ 28) := by
   sorry
 
@@ -323,7 +361,7 @@ theorem mtt16_theorem1 (p : ℕ) (hp : p.Prime) (hp_large : 2791 < p) :
 
 /-- The sharp bound, in `∃ q` form (statement of `Challenge.erdos_985_sqrt_bound`). -/
 theorem erdos_985_sqrt_bound (p : ℕ) (hp_prime : p.Prime) (hp_large : 2791 < p) :
-    ∃ q, q.Prime ∧ (q : ℝ) < Real.sqrt p - 2 ∧ orderOf (q : ZMod p) = p - 1 := by
+    ∃ q : ℕ, q.Prime ∧ (q : ℝ) < Real.sqrt p - 2 ∧ orderOf (q : ZMod p) = p - 1 := by
   have hbound := mtt16_theorem1 p hp_prime hp_large
   -- `mtt16_theorem1` bounds `sInf S`, where `S` is the set of prime primitive
   -- roots. If `S` were empty, `sInf S = 0` and the bound would be vacuous, so
@@ -347,7 +385,11 @@ theorem erdos_985 : ∀ (p : ℕ), p.Prime → p ≠ 2 →
     -- `q < √p − 2 < p` for `p > 2791`: `√p < p + 2` since `p ≥ 1`.
     have hp_pos : (0 : ℝ) < p := by exact_mod_cast hp.pos
     have hsqrt : Real.sqrt p < p + 2 := by
-      rw [Real.sqrt_lt' (by norm_num : (0:ℝ) < p + 2)]
+      -- NOTE (Dec 8, burner 3GH-985): was `by norm_num` — `norm_num` does not
+      -- use the hypothesis `hp_pos : 0 < (p : ℝ)`, so it cannot prove
+      -- `0 < (p : ℝ) + 2`; `linarith` closes it from `hp_pos`. Proof repair
+      -- only, statement untouched.
+      rw [Real.sqrt_lt' (by linarith : (0:ℝ) < p + 2)]
       nlinarith [hp_pos]
     have hq_lt : (q : ℝ) < p := by linarith
     exact_mod_cast hq_lt
