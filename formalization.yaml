@@ -135,11 +135,13 @@ status:
     the verdict).
     Not formalized: Bach's Lemma 1 (explicit formula — the blocker), the
     indicator and sieve assemblies, Robin's ω bound, Algorithm 1's exception
-    list, and the finite check p ≤ 2791 (Lean proof). No lake build has been
-    run in this directory (see README.md §6); two lemmas are Lean-checked
-    standalone against the erdos-514 prebuilt Mathlib oleans
-    (zero_abs_pow, log_p_ge_20 — exit 0, standard axioms), everything else
-    unchecked.
+    list, and the finite check p ≤ 2791 (Lean proof). A full lake build +
+    CI now run green (Dec 8/9, burner 3GH-985, PR #2, run 48202438663):
+    Challenge + Solution + Erdos985 libs build, ZeroAbsPow.lean +
+    FiniteCheck.lean elaborate standalone, sorry count 17.
+    zero_abs_pow and log_p_ge_20 are Lean-checked (exit 0, standard
+    axioms); mtt16_thm2_algebra is Lean-checked for the first time (same
+    run); everything else is unchecked proof text (sorry-marked TODOs).
   sorry_count: 17
   sorry_in_definitions: 0
   axioms: []
@@ -157,9 +159,10 @@ automation:
       prompting_notes: "n/a"
   spend_usd: "not tracked"
   notes: >-
-    No full lake build was run (the cell kills long builds). The scaffold was
-    written from the published paper (arXiv:1508.05182) and the local Mathlib
-    checkout; statements were not elaborated except for mtt16_thm2_algebra.
+    A full lake build + CI run green as of Dec 8/9 (PR #2, run 48202438663).
+    The scaffold was written from the published paper (arXiv:1508.05182)
+    and the local Mathlib checkout; all four root .lean files plus the new
+    Erdos985/Defs.lean elaborate (Challenge + Solution + Erdos985 libs).
 
 fidelity:
   divergences: >-
@@ -201,7 +204,7 @@ alignment:
       lean: "Erdos985.mtt16_thm2_algebra"
       module: "Solution"
       status: "partial"
-      note: "Pure real arithmetic; complete proof text written (linarith-only version in /tmp/erdos985_first_lemma2.lean, nlinarith version in Solution.lean) but NOT Lean-checked — elaboration timed out on the overloaded cell, see README §6."
+      note: "Pure real arithmetic; Lean-checked Dec 8/9 (burner 3GH-985) as part of the full Solution.lean elaboration (exit 0, standard axioms). The linarith-only version in /tmp/erdos985_first_lemma2.lean is superseded by the nlinarith version in Solution.lean."
 
 acknowledgements: >-
   Mathlib; Google DeepMind's Formal Conjectures project for the problem

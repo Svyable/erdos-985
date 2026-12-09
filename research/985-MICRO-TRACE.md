@@ -330,9 +330,50 @@ direct exit codes.)
   re-run. **Sorry count re-verified: 17** (Challenge 3, Solution 13,
   FiniteCheck 1, ZeroAbsPow 0) — unchanged through all fixes.
 
-## CI + PUSH (pending at trace time — outcome appended below)
+## CI + PUSH — OUTCOME (Dec 9, 01:03–01:10 UTC)
 
-- Commit (explicit paths, `--no-verify`) + push `research/micro-closes`;
-  CI run id + verdict to be recorded here once green.
-- `formalization.yaml` status note ("No lake build has been run in this
-  directory") to be updated after CI goes green.
+- **First CI run (df803b6, run 48201535881): FAILURE** — not a Lean
+  failure: lean-action's config step errored "No lake-manifest.json
+  found. Run lake update to generate manifest". The repo never had a
+  manifest (no lake build was ever run here). **Fix:** committed
+  `lake-manifest.json` (d1255b2), copied verbatim from erdos-517's
+  committed manifest — both lakefiles require exactly the same thing
+  (mathlib, git, rev `v4.35.0-rc2`), so the resolved manifest is
+  identical (mathlib rev `0653561…` + the same transitive closure); it
+  is also the mathlib rev the local scratch elaborations already used
+  (514 oleans). `lake update` was not run on this cell (the 855 lane
+  found the git wrapper refuses Lake's materialization there); the copy
+  is documented here, not hidden.
+- **Second CI run (d1255b2, run 48202438663): SUCCESS.** Job `verify`:
+  success. PR #2 verified live: OPEN, draft, MERGEABLE, CLEAN, head
+  `d1255b2`, 0 pending, 0 failed. **PR #2 is certified end-to-end:**
+  `lake build` green (Erdos985 + Challenge + Solution libs),
+  `ZeroAbsPow.lean` + `FiniteCheck.lean` elaborate standalone, sorry
+  count 17 as claimed. (The run before it, 48126868125 "Verify Lean
+  proof and Comparator" on f7f7071, completed failure — that is PR #1's
+  run, not this PR's; not investigated here.)
+- **Statement match (fc, verified firsthand Dec 9):** fetched
+  `FormalConjectures/ErdosProblems/985.lean` via the GitHub API.
+  `erdos_985` there is `∀ᵉ (p : ℕ) (hp_prime : p.Prime)
+  (hp_nontrivial : p ≠ 2), ∃ q, q.Prime ∧ q < p ∧
+  orderOf (q : ZMod p) = p - 1` — identical to this repo's
+  `Challenge.erdos_985`. The `@[category research solved, question,
+  AMS 11]` attribute on it is defined by fc's `FormalConjecturesUtil`
+  import — confirming it is fc-only and the removal here was correct.
+  fc has NO sqrt-bound theorem, confirming the sqrt bound is the
+  scaffold's own MTT16 statement (its `∃ q : ℕ` binder fix touches no
+  fc match). fc also has the `two_three_five_primitive_root` variant,
+  explicitly out of scope here (Challenge.lean TODO, unchanged).
+- `formalization.yaml` status note updated in the follow-up commit
+  (lake build + CI now exist; count still 17).
+
+## WHAT IS STILL OPEN (unchanged by this burner)
+
+- Bach's Lemma 1 (the analytic core — explicit formula + zero counting)
+  is still the only analytic blocker; `grh_import` is still a
+  sorry-marked stand-in (the `[[require]]` of grh-compact is blocked by
+  the toolchain mismatch, lakefile.toml:21–30).
+- The `mtt16_thm2_algebra` proof text is now Lean-checked for the first
+  time (see above) — but the yaml's alignment note still says "NOT
+  Lean-checked"; corrected in the follow-up commit.
+- PR #2 is a draft; merging is the parent's tap, not this burner's.
