@@ -1,9 +1,13 @@
-module
-
-public import Mathlib
-public import Erdos985.Defs
-public import ExplicitFormulaCore.ImprimitiveBound
-public import ExplicitFormulaCore.ZetaLeftHalfPlaneAssembly
+import Mathlib
+import Erdos985.Defs
+import ExplicitFormulaCore.ImprimitiveBound
+import ExplicitFormulaCore.ZetaLeftHalfPlaneAssembly
+-- NOTE (Dec 10, 985 lane): this file is PLAIN, not a `module` file — a
+-- `module` file cannot import a non-`module` file, and EFC's files are
+-- plain (CI run 48446305340 failed at Solution.lean:1:0 with exactly
+-- that error). Plain files import both `module` files (Mathlib, Defs)
+-- and plain files (EFC); all declarations here are public by default,
+-- so the Palomar Comparator still finds the same-named proofs.
 -- NOTE (Dec 8, burner 3GH-985): this file must NOT import `Challenge`
 -- (the first attempt, `import Erdos985.Challenge`, could not resolve at
 -- all — no such module — and a corrected `import Challenge` collides:
@@ -61,8 +65,6 @@ it) as an explicit hypothesis where it matters. `mtt16_thm2_algebra` is the one
 lemma with a complete proof *text* in this file; that proof has NOT been
 elaborated by Lean (see the Lean-check note in the README).
 -/
-
-@[expose] public section
 
 open Real
 
