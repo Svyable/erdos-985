@@ -9,25 +9,29 @@ relaxedAutoImplicit = false
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "v4.35.0-rc2"
+rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 
-# TODO (integration, unverified — no lake build has been run in this scaffold):
-# add the GRH import as a real dependency instead of the sorry-marked local
-# restatement in Solution.lean:
-#
-#   [[require]]
-#   name = "GRH"
-#   git = "https://github.com/lsernau/grh-lean.git"
-#   rev = "<pin a commit of grh-compact>"
-#
-# BLOCKER: grh-compact's own lakefile pins mathlib rev
-# 56a005855ea17e0b0958f73ec801ae140b0a1679 with toolchain v4.35.0 (not rc2),
-# while this project pins mathlib v4.35.0-rc2 with toolchain v4.35.0-rc2.
-# A single (toolchain, mathlib rev) pair under which BOTH grh-compact and this
-# project build must be established first (either bump grh-compact to the rc2
-# mathlib, or drop this project to grh-compact's rev + v4.35.0 toolchain).
-# Until then `grh_import` in Solution.lean is a sorry-marked stand-in carrying
-# the exact grh-compact statement and provenance. Do NOT present it as proved.
+# GRH import (research/grh-import-bump, Dec 9/10, 2026): the real dependency.
+# grh-compact is a subdirectory (`grh-compact/`) of lsernau/grh-lean, pinned
+# to 72fead1 ("Lean proof of GRH", HEAD at time of writing). This project
+# was bumped to grh-compact's own pin (toolchain v4.35.0 + Mathlib
+# 56a0058…, which IS the v4.35.0 tag commit, verified via the GitHub API),
+# so the two now share one (toolchain, mathlib rev) pair. `grh_import` in
+# Solution.lean is the real theorem now (`LFunction_ne_zero_of_half_lt_re`,
+# grh-compact/src/Main.lean:8), not a stand-in.
+# Vendoring was REFUTED firsthand: Main.lean imports New.Main, whose
+# dependency closure is the whole 792-file Alpöge archive (Lib/ + New/);
+# there are no prebuilt oleans, no CI, and no releases for grh-compact.
+# NOTE: grh-compact's files are plain (non-`module`) Lean files, while
+# Solution.lean was a `module` file — and a module file cannot import a
+# non-module file ("cannot import non-`module` ... from `module`", verified
+# firsthand Dec 9). So Solution.lean is converted to a plain file in this
+# branch (see its header comment). Challenge.lean is untouched.
+[[require]]
+name = "GRH"
+git = "https://github.com/lsernau/grh-lean.git"
+rev = "72fead102f663d5c7a407964a13dc0cf9d977207"
+subDir = "grh-compact"
 
 [[lean_lib]]
 name = "Erdos985"

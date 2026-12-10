@@ -1,7 +1,14 @@
-module
-
-public import Mathlib
-public import Erdos985.Defs
+-- NOTE (Dec 9/10, burner, research/grh-import-bump): this file is a PLAIN
+-- Lean file, not a `module` file. It must be: it imports grh-compact's
+-- `Main` (a plain file), and a `module` file cannot import a non-`module`
+-- file ("cannot import non-`module` ... from `module`", verified firsthand
+-- Dec 9 with a minimal test case). The `module` header, `public import`s
+-- and `@[expose] public section` were therefore removed; in a plain file
+-- all declarations are public by default, so the Palomar Comparator still
+-- finds every same-named proof by name. Challenge.lean is untouched.
+import Mathlib
+import Erdos985.Defs
+import Main
 -- NOTE (Dec 8, burner 3GH-985): this file must NOT import `Challenge`
 -- (the first attempt, `import Erdos985.Challenge`, could not resolve at
 -- all — no such module — and a corrected `import Challenge` collides:
@@ -24,11 +31,11 @@ check for odd `p ≤ 2791`, jointly giving `FormalConjectures.erdos_985`.
 
 ## Proof architecture (MTT16)
 
-1. **GRH import** (§0 below): the only analytic input is Bach's Lemma 1, which is
-   proved from the explicit formula + GRH. The import is the statement
+1. **GRH import** (§0 below): REAL in this branch — `grh_import` is
    `LFunction_ne_zero_of_half_lt_re` from `lsernau/grh-lean`,
-   `grh-compact/src/Main.lean:8`. See `GRH-IMPORT.md` in this directory and the
-   README for the integration TODO (matching `(toolchain, mathlib rev)` pair).
+   `grh-compact/src/Main.lean:8`, required as a real dependency (see
+   `lakefile.toml`). The remaining analytic input is Bach's Lemma 1, which
+   is proved from the explicit formula + GRH.
 2. **Lemma 1 (Bach)** (`bach_lemma1`): smoothed Chebyshev estimates (3)–(4).
    THIS IS THE BLOCKER: deriving them from the import needs the explicit formula
    for `L(s, χ)`, zero-counting `N(T, χ)`, and contour integration — none of
@@ -53,14 +60,12 @@ check for odd `p ≤ 2791`, jointly giving `FormalConjectures.erdos_985`.
 ## Honesty ledger
 
 Every `sorry` below is a localized, labelled TODO with its literature source.
-Nothing else is faked: the only analytic input carried as an assumption is the
-GRH import itself, and every downstream lemma takes it (or a lemma depending on
-it) as an explicit hypothesis where it matters. `mtt16_thm2_algebra` is the one
-lemma with a complete proof *text* in this file; that proof has NOT been
-elaborated by Lean (see the Lean-check note in the README).
+Nothing else is faked: the GRH import is REAL in this branch (a genuine
+`[[require]]` of grh-compact, see §0); the remaining analytic input carried
+as an assumption is Bach's Lemma 1, and every downstream lemma takes it (or
+a lemma depending on it) as an explicit hypothesis where it matters.
+`mtt16_thm2_algebra` is Lean-checked (exit 0, standard axioms).
 -/
-
-@[expose] public section
 
 open Real
 
@@ -68,23 +73,17 @@ namespace Erdos985
 
 /-! ## §0. The GRH import -/
 
-/-- GRH for Dirichlet `L`-functions, copied verbatim from `lsernau/grh-lean`,
-`grh-compact/src/Statements.lean:6–9` (Apache-2.0; Alpöge's proof, community
-cleanup). No zero with `Re s > 1/2`, for every modulus `N` and every character
-`χ`, except the excluded pole point `s = 1` for the principal character. -/
-def DirichletLNonvanishingRightOfHalf : Prop :=
-  ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) (s : ℂ),
-    1 / 2 < s.re → (χ ≠ 1 ∨ s ≠ 1) → DirichletCharacter.LFunction χ s ≠ 0
-
-/-- The import, as a stand-in. PROVENANCE: `lsernau/grh-lean`,
+/-- The import, REAL in this branch. PROVENANCE: `lsernau/grh-lean`,
 `grh-compact/src/Main.lean:8`:
 `theorem LFunction_ne_zero_of_half_lt_re : DirichletLNonvanishingRightOfHalf :=
-New.grh`, with zero `sorry` in `grh-compact/src/` (coordinator-verified premise).
-In the final build this declaration is DELETED and replaced by a real
-`[[require]]` of `grh-compact` (see `lakefile.toml`); until then it is the
-single explicitly-labelled assumption on which everything below rests. -/
-theorem grh_import : DirichletLNonvanishingRightOfHalf := by
-  sorry
+New.grh`, with zero `sorry` in `grh-compact/src/`. The statement
+`DirichletLNonvanishingRightOfHalf` is imported from grh-compact's
+`Statements` module (via `Main`); the local restatement this file used to
+carry is deleted — it was byte-identical to the imported one (verified in
+`research/985-MICRO-TRACE.md`), so every use below resolves to the
+imported statement. -/
+theorem grh_import : DirichletLNonvanishingRightOfHalf :=
+  LFunction_ne_zero_of_half_lt_re
 
 /-! ## §1. Bach's Lemma 1 — the analytic core (BLOCKER) -/
 
