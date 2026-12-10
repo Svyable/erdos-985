@@ -126,21 +126,6 @@ theorem bach_lemma1 (hGRH : DirichletLNonvanishingRightOfHalf)
 /-! ## §1 (continued). Weak Bach — exponent-2 form from the explicit-formula core -/
 
 /--
-GRH in nonvanishing form implies GRH in zeros-on-line form: every zero of
-`L(s, χ)` in the critical strip lies on `Re s = 1/2`. Port of
-`lsernau/grh-lean`, `grh-compact/src/New/Main.lean` (`New.zeros_on_line`),
-which proves the same implication by the functional equation
-(`LFunction_one_sub_eq_zero` + the gamma factor). This is the bridge that
-lets 985's `grh_import` feed the explicit-formula core, whose theorems
-take `ExplicitFormulaCore.GRHZerosOnLine` as their GRH hypothesis.
--/
-theorem grh_zeros_on_line (h : DirichletLNonvanishingRightOfHalf) :
-    ExplicitFormulaCore.GRHZerosOnLine :=
-  fun N _ ↦ by
-    grind [h N, Complex.one_re, Complex.sub_re, → LFunction_one_sub_eq_zero,
-      Complex.ext_iff, DirichletCharacter.gammaFactor, Complex.Gammaℝ_ne_zero_of_re_pos]
-
-/--
 Weak form of Bach's Lemma 1 (4) [MTT16, Lemma 1]: the smoothed character
 sum is `O(√x · (log px)²)`, with an *existential* constant, in place of the
 sharp `c(p,x) · √x · log p` with `c(p,x) ≤ 7/9`.
@@ -165,7 +150,7 @@ theorem bach_lemma1_part4_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine)
     (p : ℕ) (hp : p.Prime) (χ : DirichletCharacter ℂ p) (hχ : χ ≠ 1)
     (x : ℝ) (hx : 1 ≤ x) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ y : ℝ, 1 ≤ y →
-      ‖ExplicitFormulaCore.chebPsiSmooth χ y‖ ≤
+      ‖_root_.chebPsiSmooth χ y‖ ≤
         C * Real.sqrt y * (Real.log ((p : ℝ) * y)) ^ 2 := by
   haveI : NeZero p := ⟨hp.ne_zero⟩
   obtain ⟨C, hC0, hC⟩ :=
@@ -190,7 +175,7 @@ needs the truncated explicit formula with explicit constants.
 -/
 theorem bach_lemma1_part3_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, 1 ≤ x →
-      ‖ExplicitFormulaCore.chebPsiSmooth (1 : DirichletCharacter ℂ 1) x - (x : ℂ) / 2‖ ≤
+      ‖_root_.chebPsiSmooth (1 : DirichletCharacter ℂ 1) x - (x : ℂ) / 2‖ ≤
         C * Real.sqrt x * (Real.log x + 1) ^ 2 :=
   ExplicitFormulaCore.zetaSmoothedAssemblyGapCorrected_of_GRH hGRH2
 
