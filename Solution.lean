@@ -2,6 +2,8 @@ module
 
 public import Mathlib
 public import Erdos985.Defs
+public import ExplicitFormulaCore.ImprimitiveBound
+public import ExplicitFormulaCore.ZetaLeftHalfPlaneAssembly
 -- NOTE (Dec 8, burner 3GH-985): this file must NOT import `Challenge`
 -- (the first attempt, `import Erdos985.Challenge`, could not resolve at
 -- all — no such module — and a corrected `import Challenge` collides:
@@ -118,6 +120,77 @@ theorem bach_lemma1 (hGRH : DirichletLNonvanishingRightOfHalf)
         * χ n * (1 - n / x)‖
       ≤ cBach p x * Real.sqrt x * Real.log p := by
   sorry
+
+/-! ## §1 (continued). Weak Bach — exponent-2 form from the explicit-formula core -/
+
+/--
+GRH in nonvanishing form implies GRH in zeros-on-line form: every zero of
+`L(s, χ)` in the critical strip lies on `Re s = 1/2`. Port of
+`lsernau/grh-lean`, `grh-compact/src/New/Main.lean` (`New.zeros_on_line`),
+which proves the same implication by the functional equation
+(`LFunction_one_sub_eq_zero` + the gamma factor). This is the bridge that
+lets 985's `grh_import` feed the explicit-formula core, whose theorems
+take `ExplicitFormulaCore.GRHZerosOnLine` as their GRH hypothesis.
+-/
+theorem grh_zeros_on_line (h : DirichletLNonvanishingRightOfHalf) :
+    ExplicitFormulaCore.GRHZerosOnLine :=
+  fun N _ ↦ by
+    grind [h N, Complex.one_re, Complex.sub_re, → LFunction_one_sub_eq_zero,
+      Complex.ext_iff, DirichletCharacter.gammaFactor, Complex.Gammaℝ_ne_zero_of_re_pos]
+
+/--
+Weak form of Bach's Lemma 1 (4) [MTT16, Lemma 1]: the smoothed character
+sum is `O(√x · (log px)²)`, with an *existential* constant, in place of the
+sharp `c(p,x) · √x · log p` with `c(p,x) ≤ 7/9`.
+
+PROVED (Dec 9/10, 2026) from the explicit-formula core
+(Svyable/explicit-formula-core, 3CORE-4 branch head 5ed6b16, CI verify PASS):
+`ExplicitFormulaCore.smoothed_explicit_bound_exp2_of_ne_one` gives the
+exponent-2 bound for every non-principal `χ`, and the main term vanishes
+for `χ ≠ 1` (`mainTermSmooth_eq_zero_of_ne_one`). The sum here is the
+core's `chebPsiSmooth` (over `Finset.Icc 1 ⌊x⌋₊`); the sum in `bach_lemma1`
+is over `Finset.range ⌈x⌉₊` — see the note below.
+
+What is still missing for the full (4): (a) the sum-shape bridge — the two
+index sets differ only in the `n = 0` term (`Λ 0 = 0`) and, when `x` is an
+integer, the `n = x` term (weight `1 - x/x = 0`), plus coercion placement;
+(b) the constants — one `log` factor must go (`(log px)² → log p`) and the
+existential constant must be made explicit and `≤ 7/9`. Both need the
+truncated explicit formula with explicit constants, still `sorry` in the
+core's `Spec.lean` (`explicitFormula_truncated`).
+-/
+theorem bach_lemma1_part4_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine)
+    (p : ℕ) (hp : p.Prime) (χ : DirichletCharacter ℂ p) (hχ : χ ≠ 1)
+    (x : ℝ) (hx : 1 ≤ x) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ y : ℝ, 1 ≤ y →
+      ‖ExplicitFormulaCore.chebPsiSmooth χ y‖ ≤
+        C * Real.sqrt y * (Real.log ((p : ℝ) * y)) ^ 2 := by
+  haveI : NeZero p := ⟨hp.ne_zero⟩
+  obtain ⟨C, hC0, hC⟩ :=
+    ExplicitFormulaCore.smoothed_explicit_bound_exp2_of_ne_one χ hχ hGRH2
+  refine ⟨C, hC0, fun y hy => ?_⟩
+  rw [ExplicitFormulaCore.mainTermSmooth_eq_zero_of_ne_one χ hχ y, sub_zero]
+  exact hC y hy
+
+/--
+Weak form of Bach's Lemma 1 (3) [MTT16, Lemma 1]: the smoothed prime sum
+is `x/2` up to `O(√x · (log x + 1)²)`, with an *existential* constant, in
+place of the sharp `√x/20 + 3`.
+
+PROVED (Dec 9/10, 2026) from the explicit-formula core (3CORE-4 branch
+head 5ed6b16, CI verify PASS):
+`ExplicitFormulaCore.zetaSmoothedAssemblyGapCorrected_of_GRH` is the
+corrected ζ smoothed assembly, closed by the proved (Rζ) + (Gζ) pieces.
+Same caveats as `bach_lemma1_part4_exp2`: the sum is the core's
+`chebPsiSmooth` for the principal character (the real sum in `bach_lemma1`
+needs the same sum-shape bridge), and the sharp constant `√x/20 + 3`
+needs the truncated explicit formula with explicit constants.
+-/
+theorem bach_lemma1_part3_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, 1 ≤ x →
+      ‖ExplicitFormulaCore.chebPsiSmooth (1 : DirichletCharacter ℂ 1) x - (x : ℂ) / 2‖ ≤
+        C * Real.sqrt x * (Real.log x + 1) ^ 2 :=
+  ExplicitFormulaCore.zetaSmoothedAssemblyGapCorrected_of_GRH hGRH2
 
 /-- `c(p, x) ≤ 7/9` for `p ≥ 10^9`, `x ≥ 1099` [MTT16, proof of Thm 2].
 Pure real analysis (monotonicity of the explicit formula in `cBach`); no number

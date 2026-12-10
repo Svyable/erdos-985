@@ -11,6 +11,24 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.35.0-rc2"
 
+# Explicit-formula core (Svyable/explicit-formula-core): the smoothed
+# explicit bound for Dirichlet L-functions under GRH, used here to prove
+# the weak (exponent-2, log-squared) form of Bach's Lemma 1
+# (`bach_lemma1_part4_exp2`, `bach_lemma1_part3_exp2` in Solution.lean).
+# Pinned to 5ed6b16, head of the 3CORE-4 branch (`3core-4/imprimitive`,
+# PR #3, CI verify PASS): that branch proves
+# `smoothed_explicit_bound_exp2_of_ne_one` (all χ ≠ 1, primitive or
+# imprimitive) and `zetaSmoothedAssemblyGapCorrected_of_GRH` (the ζ case).
+# Toolchain-compatible: same v4.35.0-rc2 toolchain and the same Mathlib
+# rev (0653561... = the v4.35.0-rc2 tag commit) as this project.
+# NOTE: 5ed6b16 is a branch head, not a main commit — if PR #3 is
+# squash-merged and the branch deleted, re-pin to the merge commit on
+# main (the theorems are unchanged by the re-pin; only the SHA moves).
+[[require]]
+name = "ExplicitFormulaCore"
+git = "https://github.com/Svyable/explicit-formula-core.git"
+rev = "5ed6b1645418be6244b437bf171c55febc6f61d5"
+
 # TODO (integration, unverified — no lake build has been run in this scaffold):
 # add the GRH import as a real dependency instead of the sorry-marked local
 # restatement in Solution.lean:
