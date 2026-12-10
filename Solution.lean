@@ -156,8 +156,9 @@ theorem bach_lemma1_part4_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine)
   obtain ⟨C, hC0, hC⟩ :=
     ExplicitFormulaCore.smoothed_explicit_bound_exp2_of_ne_one χ hχ hGRH2
   refine ⟨C, hC0, fun y hy => ?_⟩
-  rw [ExplicitFormulaCore.mainTermSmooth_eq_zero_of_ne_one χ hχ y, sub_zero]
-  exact hC y hy
+  have hy' := hC y hy
+  rw [ExplicitFormulaCore.mainTermSmooth_eq_zero_of_ne_one χ hχ y, sub_zero] at hy'
+  exact hy'
 
 /--
 Weak form of Bach's Lemma 1 (3) [MTT16, Lemma 1]: the smoothed prime sum
