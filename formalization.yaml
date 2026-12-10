@@ -125,9 +125,14 @@ status:
     longer exists in this Mathlib). Burner 3GH-A4 (Dec 8) also proved
     `log_p_ge_20` (Solution.lean) the same way (exit 0, standard axioms).
     `grh_import` was NOT closable as a one-liner: the "proved two lines
-    above" premise was false (docstring prose, no such declaration in-repo);
-    the real close is the [[require]] of grh-compact, blocked by the
-    toolchain mismatch. See research/985-MICRO-TRACE.md. sorry_count
+    above" premise was false (docstring prose, no such declaration in-repo).
+    CLOSED Dec 9/10 (research/grh-import-bump): the [[require]] of
+    grh-compact is real now — this repo was bumped to grh-compact's own pin
+    (toolchain v4.35.0 + Mathlib 56a0058…, the v4.35.0 tag commit), Solution.lean
+    was converted from a `module` file to a plain file (a module file cannot
+    import grh-compact's plain `Main`), and `grh_import` is
+    `LFunction_ne_zero_of_half_lt_re` with zero sorry. Sorry count 17 → 16.
+    See research/985-MICRO-TRACE.md. sorry_count
     recounted Dec 8 by grep over code lines: 19 before the 3GH-A4 closes,
     17 after. Novelty re-confirmed Dec 7/08: no
     unconditional proof of ĝ(p) < √p − 2 has appeared (Bagger arXiv:2608.20431
@@ -142,7 +147,7 @@ status:
     zero_abs_pow and log_p_ge_20 are Lean-checked (exit 0, standard
     axioms); mtt16_thm2_algebra is Lean-checked for the first time (same
     run); everything else is unchecked proof text (sorry-marked TODOs).
-  sorry_count: 17
+  sorry_count: 16
   sorry_in_definitions: 0
   axioms: []
 
