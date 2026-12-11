@@ -1,5 +1,6 @@
 import Mathlib
 import Erdos985.Defs
+import FiniteCheck
 import ExplicitFormulaCore.ImprimitiveBound
 import ExplicitFormulaCore.ZetaLeftHalfPlaneAssembly
 -- NOTE (Dec 10, 985 lane): this file is PLAIN, not a `module` file — a
@@ -53,17 +54,22 @@ check for odd `p ≤ 2791`, jointly giving `FormalConjectures.erdos_985`.
    primes, checked in Sage in the paper. The Lean version needs a verified
    enumeration of those exceptions (major engineering TODO).
 7. **Finite check** (`finite_check_le_2791`): odd `p ≤ 2791` have a prime
-   primitive root `q < p`. Design in the docstring; feasibility assessed, not
-   executed.
+   primitive root `q < p`. PROVED Dec 10 (farm batch 1): `native_decide`
+   kernel fact + soundness/completeness in `FiniteCheck.lean`.
 
 ## Honesty ledger
 
 Every `sorry` below is a localized, labelled TODO with its literature source.
 Nothing else is faked: the only analytic input carried as an assumption is the
 GRH import itself, and every downstream lemma takes it (or a lemma depending on
-it) as an explicit hypothesis where it matters. `mtt16_thm2_algebra` is the one
-lemma with a complete proof *text* in this file; that proof has NOT been
-elaborated by Lean (see the Lean-check note in the README).
+it) as an explicit hypothesis where it matters. Lean-checked (exit 0, standard
+axioms unless noted): `log_p_ge_20`, `mtt16_thm2_algebra`,
+`bach_lemma1_part3_exp2` / `bach_lemma1_part4_exp2` (weak Bach from the
+explicit-formula core), and (Dec 10, farm batch 1) `cBach_le_seven_ninths`,
+`finite_check_le_2791` (standard + native_decide trust axiom),
+`exists_prime_primitive_root`, and `erdos_985_sqrt_bound` modulo the upstream
+`mtt16_corollary4` / `mtt16_algorithm1` sorries (its audit shows `sorryAx`).
+Sorry count: 10 in this file (13 repo-wide with Challenge's 3 by design).
 -/
 
 open Real
@@ -180,13 +186,173 @@ theorem bach_lemma1_part3_exp2 (hGRH2 : ExplicitFormulaCore.GRHZerosOnLine) :
         C * Real.sqrt x * (Real.log x + 1) ^ 2 :=
   ExplicitFormulaCore.zetaSmoothedAssemblyGapCorrected_of_GRH hGRH2
 
+/-- `log 10 ≥ 2.3025`, from the `d9` bounds on `log 2` and `log 5`. -/
+theorem log_ten_ge : (23025 / 10000 : ℝ) ≤ Real.log 10 := by
+  have h : Real.log 10 = Real.log 2 + Real.log 5 := by
+    rw [show (10 : ℝ) = 2 * 5 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
+  rw [h]
+  have h2 := Real.log_two_gt_d9
+  have h5 := Real.log_five_gt_d9
+  linarith
+
+/-- `log 1099 ≤ 7.01`: `exp 7.01 ≥ (exp 1)^7 · 1.01 > 2.718^7 · 1.01 > 1099`. -/
+theorem log_1099_le : Real.log 1099 ≤ (701 / 100 : ℝ) := by
+  rw [Real.log_le_iff_le_exp (by norm_num : (0 : ℝ) < 1099)]
+  have h7 : Real.exp 7 = (Real.exp 1) ^ 7 := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    norm_num
+  have h701 : Real.exp (701 / 100 : ℝ) = Real.exp 7 * Real.exp (1 / 100 : ℝ) := by
+    rw [← Real.exp_add]
+    congr 1
+    norm_num
+  have hexp1 : (2.718 : ℝ) < Real.exp 1 := lt_trans (by norm_num) Real.exp_one_gt_d9
+  have hge : (1099 : ℝ) ≤ (Real.exp 1) ^ 7 * (1 + (1 / 100 : ℝ)) := by
+    calc (1099 : ℝ) ≤ (2.718 : ℝ) ^ 7 * (1 + (1 / 100 : ℝ)) := by norm_num
+      _ ≤ (Real.exp 1) ^ 7 * (1 + (1 / 100 : ℝ)) :=
+          mul_le_mul_of_nonneg_right
+            (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2.718) hexp1.le 7) (by norm_num)
+  rw [h701]
+  calc (1099 : ℝ) ≤ (Real.exp 1) ^ 7 * (1 + (1 / 100 : ℝ)) := hge
+    _ = Real.exp 7 * (1 + (1 / 100 : ℝ)) := by rw [h7]
+    _ ≤ Real.exp 7 * Real.exp (1 / 100 : ℝ) := by
+        apply mul_le_mul_of_nonneg_left _ (Real.exp_pos 7).le
+        have := Real.add_one_le_exp (1 / 100 : ℝ)
+        linarith
+
+/-- `√1099 ≥ 33.15`. -/
+theorem sqrt_1099_ge : (3315 / 100 : ℝ) ≤ Real.sqrt 1099 := by
+  rw [← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 3315 / 100)]
+  exact Real.sqrt_le_sqrt (by norm_num)
+
+/-- The smoothed-occupancy ratio `(log x + 2)/√x` is antitone on `[1099, ∞)`,
+proved without derivatives: with `t = x/1099 ≥ 1`,
+`log t ≤ 2(√t - 1)` and `log 1099 + 2 ≥ 2` do the work. -/
+theorem g_antitone {x : ℝ} (hx : 1099 ≤ x) :
+    (Real.log x + 2) / Real.sqrt x ≤ (Real.log 1099 + 2) / Real.sqrt 1099 := by
+  have hx0 : (0 : ℝ) < x := by linarith
+  have h1099 : (0 : ℝ) < (1099 : ℝ) := by norm_num
+  set t : ℝ := x / 1099 with ht_def
+  have ht1 : (1 : ℝ) ≤ t := by rw [ht_def, le_div_iff₀ h1099]; linarith
+  have ht0 : (0 : ℝ) < t := by linarith
+  have hlogt : Real.log t ≤ 2 * (Real.sqrt t - 1) := by
+    have h := Real.log_le_sub_one_of_pos (Real.sqrt_pos.mpr ht0)
+    rw [Real.log_sqrt ht0.le] at h
+    linarith
+  have hlogx : Real.log x = Real.log 1099 + Real.log t := by
+    have : x = 1099 * t := by rw [ht_def]; field_simp
+    rw [this, Real.log_mul (by norm_num : (1099 : ℝ) ≠ 0) (ne_of_gt ht0)]
+  have hsqrtx : Real.sqrt x = Real.sqrt 1099 * Real.sqrt t := by
+    have : x = 1099 * t := by rw [ht_def]; field_simp
+    rw [this, Real.sqrt_mul h1099.le]
+  have hL : (2 : ℝ) ≤ Real.log 1099 + 2 := by
+    have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 1099)
+    linarith
+  have hu1 : (1 : ℝ) ≤ Real.sqrt t := by
+    rw [← Real.sqrt_one]
+    exact Real.sqrt_le_sqrt ht1
+  have hs0 : (0 : ℝ) < Real.sqrt 1099 := Real.sqrt_pos.mpr h1099
+  have hu0 : (0 : ℝ) < Real.sqrt t := Real.sqrt_pos.mpr ht0
+  rw [hlogx, hsqrtx]
+  rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < Real.sqrt 1099 * Real.sqrt t) hs0]
+  -- `(log 1099 + log t + 2) * √1099 ≤ (log 1099 + 2) * (√1099 * √t)`
+  -- i.e. `L + log t ≤ L * √t`, from `log t ≤ 2(√t - 1)` and `L ≥ 2`, `√t ≥ 1`.
+  have key : Real.log t ≤ (Real.log 1099 + 2) * (Real.sqrt t - 1) := by
+    have h1 : (2 : ℝ) * (Real.sqrt t - 1) ≤ (Real.log 1099 + 2) * (Real.sqrt t - 1) :=
+      mul_le_mul_of_nonneg_right hL (by linarith)
+    linarith
+  nlinarith [key, hs0, hu0, hu1, Real.log_nonneg (by norm_num : (1:ℝ) ≤ 1099)]
+
 /-- `c(p, x) ≤ 7/9` for `p ≥ 10^9`, `x ≥ 1099` [MTT16, proof of Thm 2].
 Pure real analysis (monotonicity of the explicit formula in `cBach`); no number
-theory. TODO: prove from `Real.log` bounds (`log p ≥ log 10^9 > 20`, see
-`log_p_ge_20` below). -/
+theory. PROVED Dec 10 (farm burner, batch 1 re-dispatch; ported from
+`research/lean-checks/TestCBach.lean`, Lean-checked exit 0, standard axioms
+only `[propext, Classical.choice, Quot.sound]`). -/
 theorem cBach_le_seven_ninths {p x : ℝ} (hp : 10 ^ 9 ≤ p) (hx : 1099 ≤ x) :
     cBach p x ≤ 7 / 9 := by
-  sorry
+  have hp0 : (0 : ℝ) < p := by linarith
+  have hx0 : (0 : ℝ) < x := by linarith
+  -- `log p ≥ 20.7`
+  have hlogp : (207 / 10 : ℝ) ≤ Real.log p := by
+    have h1 : Real.log (10 ^ 9 : ℝ) ≤ Real.log p :=
+      Real.log_le_log (by positivity) hp
+    rw [Real.log_pow] at h1
+    have h10 := log_ten_ge
+    push_cast at h1
+    -- `9 * log 10 ≥ 9 * 2.3025 = 20.7225 ≥ 20.7`
+    linarith
+  -- `√x ≥ 33.15`
+  have hsqrtx : (3315 / 100 : ℝ) ≤ Real.sqrt x :=
+    le_trans sqrt_1099_ge (Real.sqrt_le_sqrt hx)
+  -- `x^(3/2) = x * √x ≥ 1099 * 33.15`
+  have hrpow : x ^ (3 / 2 : ℝ) = x * Real.sqrt x := by
+    rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add hx0, Real.rpow_one,
+      ← Real.sqrt_eq_rpow]
+  have hrpow_ge : (1099 : ℝ) * (3315 / 100) ≤ x ^ (3 / 2 : ℝ) := by
+    rw [hrpow]
+    exact mul_le_mul hx hsqrtx (by norm_num) (by linarith)
+  -- First factor `≤ 707/1000`
+  have hA : (2 / 3 : ℝ) * (1 + 2 / Real.sqrt x + 3 / x ^ (3 / 2 : ℝ)) ≤ 707 / 1000 := by
+    have h1 : (2 : ℝ) / Real.sqrt x ≤ 2 / (3315 / 100) := by
+      apply div_le_div_of_nonneg_left (by norm_num) (by norm_num) hsqrtx
+    have h2 : (3 : ℝ) / x ^ (3 / 2 : ℝ) ≤ 3 / (1099 * (3315 / 100)) := by
+      apply div_le_div_of_nonneg_left (by norm_num) (by positivity) hrpow_ge
+    have h3 : (1 : ℝ) + 2 / Real.sqrt x + 3 / x ^ (3 / 2 : ℝ)
+        ≤ 1 + 2 / (3315 / 100) + 3 / (1099 * (3315 / 100)) := by linarith
+    have h4 : (2 / 3 : ℝ) * (1 + 2 / (3315 / 100) + 3 / (1099 * (3315 / 100)))
+        ≤ 707 / 1000 := by norm_num
+    calc (2 / 3 : ℝ) * (1 + 2 / Real.sqrt x + 3 / x ^ (3 / 2 : ℝ))
+        ≤ (2 / 3) * (1 + 2 / (3315 / 100) + 3 / (1099 * (3315 / 100))) :=
+          mul_le_mul_of_nonneg_left h3 (by norm_num)
+      _ ≤ 707 / 1000 := h4
+  -- Second factor `≤ 671/621`
+  have hB : (1 : ℝ) + (5 / 3) / Real.log p ≤ 671 / 621 := by
+    have h1 : (5 / 3 : ℝ) / Real.log p ≤ (5 / 3) / (207 / 10) := by
+      apply div_le_div_of_nonneg_left (by norm_num) (by norm_num) hlogp
+    have h2 : (1 : ℝ) + (5 / 3) / (207 / 10) = 671 / 621 := by norm_num
+    linarith
+  -- Tail term `≤ 9010/686205`
+  have hC : (Real.log x + 2) / (Real.sqrt x * Real.log p) ≤ 9010 / 686205 := by
+    have hg := g_antitone hx
+    have hg2 : (Real.log x + 2) / Real.sqrt x ≤ 901 / 3315 := by
+      have h1 : (Real.log 1099 + 2) / Real.sqrt 1099 ≤ 901 / 3315 := by
+        have hnum : Real.log 1099 + 2 ≤ 701 / 100 + 2 := by linarith [log_1099_le]
+        have hden : (3315 / 100 : ℝ) ≤ Real.sqrt 1099 := sqrt_1099_ge
+        have h2 : (701 / 100 + 2 : ℝ) / (3315 / 100) = 901 / 3315 := by norm_num
+        rw [← h2]
+        gcongr
+      exact le_trans hg h1
+    have hC' : (Real.log x + 2) / (Real.sqrt x * Real.log p)
+        = ((Real.log x + 2) / Real.sqrt x) / Real.log p := by
+      rw [div_mul_eq_div_div]
+    rw [hC']
+    have hpos : (0 : ℝ) ≤ (Real.log x + 2) / Real.sqrt x := by
+      apply div_nonneg _ (Real.sqrt_nonneg x)
+      have hxl : (1 : ℝ) ≤ x := by linarith
+      have := Real.log_nonneg hxl
+      linarith
+    calc ((Real.log x + 2) / Real.sqrt x) / Real.log p
+        ≤ ((Real.log x + 2) / Real.sqrt x) / (207 / 10) :=
+          div_le_div_of_nonneg_left hpos (by norm_num) hlogp
+      _ ≤ (901 / 3315) / (207 / 10) :=
+          div_le_div_of_nonneg_right hg2 (by norm_num)
+      _ = 9010 / 686205 := by norm_num
+  -- Assemble
+  have hA0 : (0 : ℝ) ≤ (2 / 3) * (1 + 2 / Real.sqrt x + 3 / x ^ (3 / 2 : ℝ)) := by
+    apply mul_nonneg (by norm_num)
+    have h1 : (0 : ℝ) ≤ 2 / Real.sqrt x := by positivity
+    have h2 : (0 : ℝ) ≤ 3 / x ^ (3 / 2 : ℝ) := by positivity
+    linarith
+  have hB0 : (0 : ℝ) ≤ 1 + (5 / 3) / Real.log p := by
+    have : (0 : ℝ) ≤ (5 / 3) / Real.log p := by positivity
+    linarith
+  unfold cBach
+  calc (2 / 3) * (1 + 2 / Real.sqrt x + 3 / x ^ (3 / 2 : ℝ)) * (1 + (5 / 3) / Real.log p)
+        + (Real.log x + 2) / (Real.sqrt x * Real.log p)
+      ≤ (707 / 1000) * (671 / 621) + 9010 / 686205 := by
+        apply add_le_add _ hC
+        exact mul_le_mul hA hB hB0 (by norm_num)
+    _ ≤ 7 / 9 := by norm_num
 
 /-- `log p ≥ 20` for `p ≥ 10^9` (since `log 10^9 = 9 log 10 ≈ 20.72`).
 Proved Dec 8 (burner 3GH-A4): `20 ≤ log p` iff `exp 20 ≤ p`, and
@@ -241,8 +407,8 @@ i.e. with `s = √x`, `w = 2^ω − 1`, `L = log p`:
 This lemma is the elementary deduction `s ≤ (8/5)·w·L` from that hypothesis,
 using `s ≥ √1099 > 33`, `w ≥ 1`, `L ≥ 20` (paper, proof of Thm 2:
 `√x ≤ 1/10 + 6/√x + (14/9)(2^ω−1) log p ≤ (8/5)(2^ω−1) log p`).
-PROVED below as proof text; NOT Lean-checked (two elaboration attempts timed
-out on the overloaded shared cell — see README §6). No number theory is used here.
+PROVED below; Lean-checked exit 0, standard axioms (Dec 9, re-verified
+Dec 10 farm batch 1). No number theory is used here.
 -/
 theorem mtt16_thm2_algebra {s w L : ℝ} (hs : 33 ≤ s) (hw : 1 ≤ w) (hL : 20 ≤ L)
     (h : s ^ 2 / 2 ≤ s / 20 + 3 + (7 / 9) * w * s * L) :
@@ -384,24 +550,30 @@ theorem mtt16_algorithm1 (hGRH : DirichletLNonvanishingRightOfHalf)
 Finite check: every odd prime `p ≤ 2791` has a prime primitive root `q < p`
 (in fact `q ≤ 53` — the largest least-prime-primitive-root in this range is
 `ĝ(2791) = 53`, per the champions table in Treviño's slides).
-DESIGN (not executed): define a `Bool` checker on `ℕ` that, for each `p`,
-(i) tests primality by trial division to `√p`, (ii) factors `p − 1` by trial
-division, (iii) tests primes `q < p` in increasing order for
-`∀ l ∈ (p−1).primeFactors, q ^ ((p−1)/l) % p ≠ 1` (powmod), and returns
-`true` iff some `q` passes; prove the checker sound (powmod computes the
-`ZMod p` power, and `q ^ ((p−1)/l) ≠ 1` for all prime `l ∣ p−1` iff
-`orderOf (q : ZMod p) = p − 1`, by cyclicity of `(ZMod p)ˣ`); then close the
-`∀ p ≤ 2791` statement by `native_decide` on the closed decidable proposition
-over `List.range 2792`. The compute is trivial (2791 tiny primes); the work is
-the soundness proof, which is elementary group theory + `Nat.powMod` API.
-Feasibility: assessed, NOT attempted in this run (no checker written, no
-`native_decide` run). Note `native_decide` needs the statement to be a closed
-`Decidable` prop — the checker must be a plain `ℕ → Bool` function, not a
-`Prop`-level search.
+PROVED Dec 10 (farm burner, batch 1 re-dispatch): the `Bool` checker in
+`FiniteCheck.lean` (trial-division primality, powmod primitive-root test over
+the prime divisors of `p − 1`), its soundness (`finite_check_sound`, via the
+unit group `(ZMod p)ˣ` and the order criterion) and completeness
+(`isPrimeTrial_complete`), and the kernel fact `finiteCheck985 = true` by
+`native_decide`. This theorem assembles the three. Axiom audit: standard
+axioms + the `native_decide` trust axiom.
 -/
 theorem finite_check_le_2791 (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) (hp2791 : p ≤ 2791) :
     ∃ q, q.Prime ∧ q < p ∧ orderOf (q : ZMod p) = p - 1 := by
-  sorry
+  have hp3 : 3 ≤ p := by
+    have h2 := hp.two_le
+    omega
+  have hmem : p ∈ List.range' 3 2789 := by
+    rw [List.mem_range'_1]
+    exact ⟨hp3, by omega⟩
+  have h : (List.range' 3 2789).all
+      (fun p => !isPrimeTrial p || hasPrimePrimRootBelow p) = true :=
+    finite_check_985_kernel
+  have hpcheck := (List.all_eq_true.mp h) p hmem
+  have hcomp : isPrimeTrial p = true := isPrimeTrial_complete hp
+  rw [hcomp] at hpcheck
+  simp at hpcheck
+  exact finite_check_sound p hp hp2 hp2791 hpcheck
 
 /-! ## §5. Assembly — the main theorems -/
 
@@ -420,21 +592,37 @@ theorem mtt16_theorem1 (p : ℕ) (hp : p.Prime) (hp_large : 2791 < p) :
     · exact mtt16_algorithm1 grh_import p hp (Or.inr (Or.inl h))
     · exact mtt16_algorithm1 grh_import p hp (Or.inr (Or.inr h))
 
+/-- For odd `p` there is a prime primitive root mod `p`: a generator of the
+cyclic `(ZMod p)ˣ` plus Dirichlet's theorem on primes in arithmetic
+progression (`Nat.forall_exists_prime_gt_and_eq_mod`). PROVED Dec 10 (farm
+burner, batch 1 re-dispatch; ported from `research/lean-checks/TestNonempty.lean`,
+Lean-checked exit 0, standard axioms only). -/
+theorem exists_prime_primitive_root (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2) :
+    ∃ q : ℕ, q.Prime ∧ orderOf (q : ZMod p) = p - 1 := by
+  haveI : Fact p.Prime := ⟨hp⟩
+  haveI : NeZero p := ⟨hp.ne_zero⟩
+  haveI : IsCyclic (ZMod p)ˣ := ZMod.isCyclic_units_prime hp
+  obtain ⟨g, hg⟩ :=
+    (isCyclic_iff_exists_orderOf_eq_natCard (α := (ZMod p)ˣ)).mp inferInstance
+  rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient, Nat.totient_prime hp] at hg
+  obtain ⟨q, -, hqprime, hqeq⟩ :=
+    Nat.forall_exists_prime_gt_and_eq_mod (a := (g : ZMod p)) ⟨g, rfl⟩ p
+  exact ⟨q, hqprime, by rw [hqeq, orderOf_units]; exact hg⟩
+
 /-- The sharp bound, in `∃ q` form (statement of `Challenge.erdos_985_sqrt_bound`). -/
 theorem erdos_985_sqrt_bound (p : ℕ) (hp_prime : p.Prime) (hp_large : 2791 < p) :
     ∃ q : ℕ, q.Prime ∧ (q : ℝ) < Real.sqrt p - 2 ∧ orderOf (q : ZMod p) = p - 1 := by
+  have hp2 : p ≠ 2 := by omega
+  obtain ⟨q, hqprime, hqorder⟩ := exists_prime_primitive_root p hp_prime hp2
   have hbound := mtt16_theorem1 p hp_prime hp_large
-  -- `mtt16_theorem1` bounds `sInf S`, where `S` is the set of prime primitive
-  -- roots. If `S` were empty, `sInf S = 0` and the bound would be vacuous, so
-  -- the `∃ q` form needs `S` nonempty. TODO: prove nonemptiness for odd `p`:
-  -- take a primitive root `g` mod `p` (exists, `(ZMod p)ˣ` is cyclic); by
-  -- Dirichlet's theorem on primes in arithmetic progression
-  -- (`Mathlib/NumberTheory/LSeries/PrimesInAP.lean`) there is a prime
-  -- `q ≡ g (mod p)`, and any such `q` is a prime primitive root. Then
-  -- `leastPrimePrimitiveRoot p ≤ q` by `Nat.sInf_le`, and the bound on the
-  -- infimum transfers to `q` only after also knowing `q` attains it — in fact
-  -- use `Nat.sInf_mem` (nonemptiness) to get `ĝ(p) ∈ S` and conclude directly.
-  sorry
+  -- The set of prime primitive roots is nonempty, so `ĝ(p)` attains it
+  -- (`Nat.sInf_mem`) and the bound on the infimum transfers to `ĝ(p)` itself.
+  have hne : ({q : ℕ | q.Prime ∧ orderOf (q : ZMod p) = p - 1} : Set ℕ).Nonempty :=
+    ⟨q, hqprime, hqorder⟩
+  have hmem : leastPrimePrimitiveRoot p ∈
+      {q : ℕ | q.Prime ∧ orderOf (q : ZMod p) = p - 1} := Nat.sInf_mem hne
+  obtain ⟨hgprime, hgorder⟩ := hmem
+  exact ⟨leastPrimePrimitiveRoot p, hgprime, hbound, hgorder⟩
 
 /-- The problem as posed (statement of `Challenge.erdos_985`). -/
 theorem erdos_985 : ∀ (p : ℕ), p.Prime → p ≠ 2 →
