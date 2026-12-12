@@ -59,16 +59,16 @@ functions of Kummer fields) is NOT covered by the archive and is not touched.
 | Step | Content | Status in `Solution.lean` |
 |---|---|---|
 | Lemma 1 (Bach) | smoothed Chebyshev estimates (3)–(4) for `∑ Λ(n)(1−n/x)` and `∑ Λ(n)χ(n)(1−n/x)` | `bach_lemma1` — sorry. **BLOCKER** (§5) |
-| `c(p,x) ≤ 7/9` | explicit-constant bound, `p ≥ 10^9`, `x ≥ 1099` | `cBach_le_seven_ninths` — sorry (pure real analysis TODO) |
-| `log p ≥ 20` | `p ≥ 10^9` ⇒ `log p > 20` | `log_p_ge_20` — sorry (numeric `exp` bounds TODO) |
+| `c(p,x) ≤ 7/9` | explicit-constant bound, `p ≥ 10^9`, `x ≥ 1099` | `cBach_le_seven_ninths` — **PROVED** (Dec 10, farm batch 1; pure real analysis, standard axioms) |
+| `log p ≥ 20` | `p ≥ 10^9` ⇒ `log p > 20` | `log_p_ge_20` — **PROVED** (Dec 8, burner 3GH-A4; standard axioms) |
 | Indicator | `f(n)` via Möbius inversion over characters | `primitiveRoot_indicator` — sorry (buildable, §5) |
-| Thm 2 | `ĝ(p) ≤ ((8/5)(2^ω(p−1) − 1) log p)²`, `p ≥ 10^9` | `mtt16_theorem2` (+ aux) — sorry assembly; final real step `mtt16_thm2_algebra` written, **not Lean-checked** (§6) |
+| Thm 2 | `ĝ(p) ≤ ((8/5)(2^ω(p−1) − 1) log p)²`, `p ≥ 10^9` | `mtt16_theorem2` (+ aux) — sorry assembly; final real step `mtt16_thm2_algebra` **PROVED** (Lean-checked Dec 9, re-verified Dec 10) |
 | Cor 2 | reduce to `p ∈ (2.5·10^15, 10^43)`, `ω ∈ [7,28]` | `mtt16_corollary2` — sorry (needs Robin `ω` bound + unconditional COST16 computation) |
 | Thm 3 / §3.2 | sieving inequality (6)/(9)–(11) | `mtt16_sieve_inequality` — sorry (buildable given Lemma 1) |
 | Cor 4 | reduce to `ω ∈ {12,13,14}` | `mtt16_corollary4` — sorry (per-`n` numeric checks TODO) |
 | §3.1 Alg 1 | 68,030 exceptional primes, Sage-checked | `mtt16_algorithm1` — sorry (major verified-computation TODO) |
-| Finite check | odd `p ≤ 2791`: prime primitive root `q < p` | `finite_check_le_2791` — sorry (design given; not executed) |
-| Assembly | Thm 1 + `erdos_985` + infimum form | written as real proofs from the lemmas above (`mtt16_theorem1`, `erdos_985`, `leastPrimePrimitiveRoot_lt_sqrt`); `erdos_985_sqrt_bound` has one remaining sorry (nonemptiness of prime primitive roots via Dirichlet — see its docstring) |
+| Finite check | odd `p ≤ 2791`: prime primitive root `q < p` | `finite_check_le_2791` — **PROVED** (Dec 10, farm batch 1: `native_decide` kernel fact + soundness/completeness; standard axioms + native_decide trust axiom) |
+| Assembly | Thm 1 + `erdos_985` + infimum form | written as real proofs from the lemmas above (`mtt16_theorem1`, `erdos_985`, `leastPrimePrimitiveRoot_lt_sqrt`); `erdos_985_sqrt_bound` **PROVED modulo upstream sorries** (Dec 10: nonemptiness via Dirichlet, `exists_prime_primitive_root`, standard axioms; the bound still rests on `mtt16_corollary4`/`mtt16_algorithm1`) |
 
 ## 4. Novelty re-check (Dec 7–8, 2026)
 
@@ -203,9 +203,10 @@ is a further separate project of comparable size if formalized rather than cited
   odd primes `p ≤ 2791` have a prime primitive root `q < p`; max least prime
   primitive root is `ĝ(2791) = 53` (matches Treviño's champions table);
   `ĝ(3) = ĝ(5) = 2` (confirms the "for all primes" correction). Lean checker
-  written in `FiniteCheck.lean` (trial-division primality + powmod test +
-  soundness lemma, sorry-marked); `native_decide` NOT run (needs the file to
-  elaborate first).
+  written in `FiniteCheck.lean` (trial-division primality + powmod test).
+  **Closed Dec 10 (farm batch 1):** soundness + completeness proved,
+  `finiteCheck985 = true` by `native_decide`, `finite_check_le_2791` proved
+  in `Solution.lean`; `FiniteCheck.lean` is sorry-free and a lake lib.
 - **Bach's Lemma 1 (Burner 3H9): decomposed, see `BACH-DECOMPOSITION.md`** —
   (A) Perron/Mellin, (B) zero-counting, (C) zero-sum, (D) ζ case all MISSING
   from Mathlib (blocked); (C1) `|x^ρ| = √x` step written as `ZeroAbsPow.lean`
@@ -215,20 +216,22 @@ is a further separate project of comparable size if formalized rather than cited
 ## 7. Files
 
 - `Challenge.lean` — statements (`erdos_985_sqrt_bound`, `erdos_985`, `leastPrimePrimitiveRoot_lt_sqrt`, `leastPrimePrimitiveRoot` def).
-- `Solution.lean` — proof skeleton; sorry-marked TODOs with sources; one lemma
-  with a complete proof text (`mtt16_thm2_algebra`, not Lean-checked — see §6).
+- `Solution.lean` — proof skeleton; 10 sorry-marked TODOs with sources
+  (Dec 10 farm batch 1 closed `cBach_le_seven_ninths`,
+  `finite_check_le_2791`, `erdos_985_sqrt_bound` modulo upstream).
 - `FiniteCheck.lean` — (3H9) Lean checker for the finite check `p ≤ 2791`
   (trial-division primality, powmod primitive-root test, `finiteCheck985`
-  Bool + `native_decide` theorem + soundness lemma, sorry-marked); validated
-  computationally in Python, `native_decide` not run.
+  Bool + `native_decide` kernel theorem + soundness/completeness lemmas,
+  **sorry-free** since Dec 10 farm batch 1; lake lib imported by
+  `Solution.lean`).
 - `BACH-DECOMPOSITION.md` — (3H9) `bach_lemma1` split into (A)–(E) with
   Mathlib status per piece; verdict BLOCKED as a whole, (C1)+(E) certifiable.
 - `ZeroAbsPow.lean` — (3H9) the (C1) `|x^ρ| = √x` step, written-only with
   proof route documented (`Complex.abs_cpow_eq_rpow_re_of_pos` +
   `Real.sqrt_eq_rpow`).
-- `formalization.yaml` — draft Palomar metadata (17 sorrys total: 3 in
-  `Challenge.lean`, 14 in `Solution.lean`; new 3H9 files not yet counted —
-  see §6 ledger).
+- `formalization.yaml` — draft Palomar metadata (13 sorrys total: 3 in
+  `Challenge.lean` by design, 10 in `Solution.lean`, 0 in
+  `FiniteCheck.lean`/`ZeroAbsPow.lean`).
 - `lakefile.toml`, `lean-toolchain` — v4.35.0-rc2; mathlib `v4.35.0-rc2`; grh-compact require commented out pending the integration TODO (§2).
 
 ## 9. Toolchain / pin decision (3H9, recorded, unresolved)

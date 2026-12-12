@@ -24,9 +24,10 @@ jobs:
         run: |
           lake exe cache get
           lake build
-      # ZeroAbsPow.lean and FiniteCheck.lean are standalone files (not lake
-      # lib targets; nothing imports them), so `lake build` does not check
-      # them. Elaborate them directly.
+      # ZeroAbsPow.lean is a standalone file (not a lake lib target; nothing
+      # imports it), so `lake build` does not check it. FiniteCheck.lean IS
+      # a lake lib now (imported by Solution.lean) but is also elaborated
+      # directly here to re-check its native_decide kernel fact standalone.
       - name: Check standalone files
         run: |
           set -o pipefail
@@ -34,9 +35,15 @@ jobs:
           if grep -q "declaration uses 'sorry'" standalone.txt; then
             echo "SORRY found in ZeroAbsPow.lean (proved file)"; exit 1
           fi
-          # FiniteCheck.lean carries 1 legitimate TODO sorry by design; the
-          # gate here is elaboration only (exit code above).
+          # FiniteCheck.lean is sorry-free since Dec 10 (farm batch 1:
+          # soundness + completeness proved, kernel fact by native_decide);
+          # it is also a lake lib now (imported by Solution.lean), so
+          # `lake build` checks it too. The standalone run re-checks the
+          # native_decide kernel fact directly; gate on no sorry.
           lake env lean FiniteCheck.lean | tee -a standalone.txt
+          if grep -q "declaration uses 'sorry'" standalone.txt; then
+            echo "SORRY found in a proved standalone file"; exit 1
+          fi
       # The Solution path legitimately carries TODO sorries (Bach's Lemma 1
       # is the analytic blocker), so the gate is a count, not zero: the
       # count must match formalization.yaml's sorry_count. When a sorry is
@@ -44,8 +51,8 @@ jobs:
       - name: Sorry count matches formalization.yaml
         run: |
           count=$(grep -rhoE '^\s*sorry\s*$' Challenge.lean Solution.lean FiniteCheck.lean ZeroAbsPow.lean | wc -l)
-          echo "code sorry count: $count (expected 17)"
-          if [ "$count" != "17" ]; then
-            echo "SORRY COUNT MISMATCH: got $count, expected 17. Update the count in this workflow and in formalization.yaml together."
+          echo "code sorry count: $count (expected 13)"
+          if [ "$count" != "13" ]; then
+            echo "SORRY COUNT MISMATCH: got $count, expected 13. Update the count in this workflow and in formalization.yaml together."
             exit 1
           fi

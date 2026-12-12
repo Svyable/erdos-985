@@ -1,0 +1,14 @@
+'Erdos985.cBach_le_seven_ninths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos985.finite_check_le_2791' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Erdos985.finite_check_985_kernel._native.native_decide.ax_1_1]
+'Erdos985.exists_prime_primitive_root' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos985.finite_check_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos985.mtt16_thm2_algebra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos985.erdos_985_sqrt_bound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]
+'Erdos985.erdos_985' depends on axioms: [propext,
+ sorryAx,
+ Classical.choice,
+ Quot.sound,
+ Erdos985.finite_check_985_kernel._native.native_decide.ax_1_1]
