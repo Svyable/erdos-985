@@ -1,6 +1,6 @@
 name = "Erdos985"
 version = "0.1.0"
-defaultTargets = ["Erdos985", "Challenge", "Solution"]
+defaultTargets = ["Erdos985", "Challenge", "Solution", "FiniteCheck"]
 
 [leanOptions]
 autoImplicit = false
@@ -58,3 +58,7 @@ roots = ["Challenge"]
 [[lean_lib]]
 name = "Solution"
 roots = ["Solution"]
+
+[[lean_lib]]
+name = "FiniteCheck"
+roots = ["FiniteCheck"]

@@ -142,7 +142,26 @@ status:
     zero_abs_pow and log_p_ge_20 are Lean-checked (exit 0, standard
     axioms); mtt16_thm2_algebra is Lean-checked for the first time (same
     run); everything else is unchecked proof text (sorry-marked TODOs).
-  sorry_count: 17
+    Farm batch 1 (Dec 10, branch research/farm-985-erdos-985) closed four
+    sorries (17 → 13): `finite_check_sound` + `isPrimeTrial_complete`
+    (FiniteCheck.lean now sorry-free; kernel fact `finiteCheck985 = true`
+    by native_decide, FiniteCheck is a lake lib imported by Solution),
+    `cBach_le_seven_ninths` (pure real analysis), `finite_check_le_2791`
+    (kernel + completeness + soundness), and `erdos_985_sqrt_bound` via the
+    new `exists_prime_primitive_root` (cyclic units + Dirichlet
+    `Nat.forall_exists_prime_gt_and_eq_mod`; the sqrt bound itself still
+    depends on the upstream `mtt16_corollary4`/`mtt16_algorithm1` sorries,
+    so its axiom audit shows sorryAx). Full-file elaboration exit 0
+    (FiniteCheck.lean, Erdos985/Defs.lean, Solution.lean; logs in
+    research/lean-checks/); axiom audit standard-only for
+    cBach_le_seven_ninths / exists_prime_primitive_root /
+    finite_check_sound / mtt16_thm2_algebra, standard + the native_decide
+    trust axiom for finite_check_le_2791. Remaining 13 sorries: Challenge 3
+    (by design) + Solution 10 (grh_import, bach_lemma1,
+    primitiveRoot_indicator, mtt16_theorem2_aux, mtt16_theorem2,
+    robin_omega_bound, mtt16_corollary2, mtt16_sieve_inequality,
+    mtt16_corollary4, mtt16_algorithm1).
+  sorry_count: 13
   sorry_in_definitions: 0
   axioms: []
 
